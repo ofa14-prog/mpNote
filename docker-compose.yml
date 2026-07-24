@@ -1,0 +1,68 @@
+name: mynote
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [mynote]
+
+  worker:
+    build:
+      context: ./services/worker
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      # Ensure the worker reaches the compose Redis regardless of .env host.
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [mynote]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      WORKER_URL: http://worker:8000
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      worker:
+        condition: service_healthy
+    networks: [mynote]
+
+  # Optional reverse proxy: `docker compose --profile proxy up`.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [proxy]
+    restart: unless-stopped
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "80:80"
+    depends_on:
+      - web
+      - worker
+    networks: [mynote]
+
+volumes:
+  redis-data:
+  caddy-data:
+
+networks:
+  mynote:
+    driver: bridge

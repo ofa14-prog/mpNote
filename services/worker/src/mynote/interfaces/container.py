@@ -1,0 +1,85 @@
+"""Composition root: wires ports to concrete adapters based on configuration.
+
+This is the ONLY place that decides which implementation of each port is used,
+keeping the rest of the code dependency-inversion clean.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+
+from mynote.application.ports import JobStore, LLMProvider, NoteRepository, VideoIngestor
+from mynote.application.use_cases import GenerateNotesFromVideo
+from mynote.config import Settings
+from mynote.infrastructure.ingest import YtDlpIngestor
+from mynote.infrastructure.llm import OpenAICompatibleLLM
+from mynote.infrastructure.persistence import (
+    InMemoryJobStore,
+    InMemoryNoteRepository,
+    RedisJobStore,
+    RedisNoteRepository,
+)
+from mynote.infrastructure.persistence.redis_store import create_redis_client
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class Container:
+    settings: Settings
+    ingestor: VideoIngestor
+    llm: LLMProvider
+    notes: NoteRepository
+    jobs: JobStore
+    use_case: GenerateNotesFromVideo
+    _closers: list[object]
+
+    async def aclose(self) -> None:
+        for closer in self._closers:
+            aclose = getattr(closer, "aclose", None)
+            if aclose is not None:
+                await aclose()
+            close = getattr(closer, "close", None)
+            if close is not None and aclose is None:
+                await close()
+
+
+def build_container(settings: Settings) -> Container:
+    ingestor = YtDlpIngestor()
+    llm = OpenAICompatibleLLM(
+        base_url=settings.resolved_base_url,
+        api_key=settings.resolved_api_key,
+        model=settings.llm_model,
+    )
+
+    closers: list[object] = [ingestor, llm]
+
+    if settings.redis_url:
+        client = create_redis_client(settings.redis_url)
+        notes: NoteRepository = RedisNoteRepository(client)
+        jobs: JobStore = RedisJobStore(client)
+        closers.append(client)
+        logger.info("Persistence: Redis (%s)", settings.redis_url)
+    else:
+        notes = InMemoryNoteRepository()
+        jobs = InMemoryJobStore()
+        logger.info("Persistence: in-memory (set REDIS_URL for shared storage)")
+
+    use_case = GenerateNotesFromVideo(
+        ingestor=ingestor,
+        llm=llm,
+        note_repository=notes,
+        job_store=jobs,
+        # Transcriber intentionally omitted in M1 → missing subtitles => needs_stt.
+    )
+
+    return Container(
+        settings=settings,
+        ingestor=ingestor,
+        llm=llm,
+        notes=notes,
+        jobs=jobs,
+        use_case=use_case,
+        _closers=closers,
+    )

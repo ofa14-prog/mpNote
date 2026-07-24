@@ -1,0 +1,103 @@
+import pytest
+
+from mynote.application.use_cases import GenerateNotesFromVideo
+from mynote.domain import JobStatus, Video, VideoMetadata
+from mynote.infrastructure.persistence.memory import (
+    InMemoryJobStore,
+    InMemoryNoteRepository,
+)
+
+VTT = """WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+Photosynthesis converts light into energy.
+"""
+
+META = VideoMetadata(
+    source_url="https://youtube.com/watch?v=abc",
+    provider="Youtube",
+    video_id="abc",
+    title="Biology 101",
+    language="en",
+)
+
+
+class FakeIngestor:
+    def __init__(self, video: Video) -> None:
+        self._video = video
+
+    def supports(self, url: str) -> bool:
+        return True
+
+    async def ingest(self, url: str) -> Video:
+        return self._video
+
+
+class FakeLLM:
+    def __init__(self, available: bool = True) -> None:
+        self._available = available
+        self.seen_transcript: str | None = None
+
+    @property
+    def available(self) -> bool:
+        return self._available
+
+    async def structure_notes(self, *, title, transcript_text, language):
+        self.seen_transcript = transcript_text
+        return {
+            "title": "Photosynthesis",
+            "blocks": [
+                {"type": "heading", "level": 2, "text": "Overview"},
+                {"type": "paragraph", "text": "Light becomes chemical energy."},
+            ],
+        }
+
+
+async def _run(ingestor, llm):
+    jobs = InMemoryJobStore()
+    notes = InMemoryNoteRepository()
+    use_case = GenerateNotesFromVideo(
+        ingestor=ingestor, llm=llm, note_repository=notes, job_store=jobs
+    )
+    job = await use_case.create_job("https://youtube.com/watch?v=abc")
+    await use_case.run(job)
+    return job, notes
+
+
+@pytest.mark.asyncio
+async def test_full_pipeline_completes_and_persists_note():
+    llm = FakeLLM()
+    video = Video(metadata=META, subtitles={"en": VTT})
+    job, notes = await _run(FakeIngestor(video), llm)
+
+    assert job.status is JobStatus.COMPLETED
+    assert job.note_id is not None
+    assert "Photosynthesis converts light" in (llm.seen_transcript or "")
+
+    note = await notes.get(job.note_id)
+    assert note is not None
+    assert note.title == "Photosynthesis"
+    assert note.source.provider == "Youtube"
+
+
+@pytest.mark.asyncio
+async def test_missing_subtitles_yields_needs_stt():
+    video = Video(metadata=META, subtitles={})
+    job, _ = await _run(FakeIngestor(video), FakeLLM())
+    assert job.status is JobStatus.NEEDS_STT
+    assert "speech-to-text" in (job.error or "").lower()
+
+
+@pytest.mark.asyncio
+async def test_unconfigured_llm_fails_cleanly():
+    video = Video(metadata=META, subtitles={"en": VTT})
+
+    class Unconfigured(FakeLLM):
+        async def structure_notes(self, *, title, transcript_text, language):
+            from mynote.domain import NoteGenerationError
+
+            raise NoteGenerationError("No LLM API key configured.")
+
+    job, _ = await _run(FakeIngestor(video), Unconfigured(available=False))
+    assert job.status is JobStatus.FAILED
+    assert "api key" in (job.error or "").lower()

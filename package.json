@@ -1,0 +1,21 @@
+{
+  "name": "mynote",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI-powered platform that turns videos into premium, human-quality notes.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.9.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @mynote/web dev",
+    "build": "pnpm --filter @mynote/web build",
+    "lint": "pnpm --filter @mynote/web lint",
+    "typecheck": "pnpm --filter @mynote/web typecheck",
+    "test": "pnpm --filter @mynote/web test"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "sharp", "unrs-resolver"]
+  }
+}

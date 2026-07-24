@@ -1,0 +1,15 @@
+# Reverse proxy for the myNote stack.
+# Routes /api/* and the app to the web service; the worker stays internal.
+# Enable with: docker compose --profile proxy up
+
+:80 {
+	encode zstd gzip
+
+	# The web app (Next.js) serves the UI and its BFF under /api.
+	reverse_proxy web:3000
+
+	log {
+		output stdout
+		format console
+	}
+}

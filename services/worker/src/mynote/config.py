@@ -1,0 +1,59 @@
+"""Application configuration, loaded from environment variables / ``.env``."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Default OpenAI-compatible base URLs per provider.
+PROVIDER_BASE_URLS: dict[str, str] = {
+    "openrouter": "https://openrouter.ai/api/v1",
+    "nvidia": "https://integrate.api.nvidia.com/v1",
+    "openai": "https://api.openai.com/v1",
+}
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # --- LLM ---
+    llm_provider: str = Field(default="openrouter")
+    llm_model: str = Field(default="meta-llama/llama-3.3-70b-instruct")
+    llm_base_url: str = Field(default="")
+    openrouter_api_key: str = Field(default="")
+    nvidia_api_key: str = Field(default="")
+    openai_api_key: str = Field(default="")
+
+    # --- Storage ---
+    redis_url: str = Field(default="")
+
+    # --- Server ---
+    worker_host: str = Field(default="0.0.0.0")
+    worker_port: int = Field(default=8000)
+    cors_origins: str = Field(default="http://localhost:3000")
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def resolved_base_url(self) -> str:
+        if self.llm_base_url:
+            return self.llm_base_url
+        return PROVIDER_BASE_URLS.get(self.llm_provider, PROVIDER_BASE_URLS["openrouter"])
+
+    @property
+    def resolved_api_key(self) -> str:
+        keys = {
+            "openrouter": self.openrouter_api_key,
+            "nvidia": self.nvidia_api_key,
+            "openai": self.openai_api_key,
+        }
+        return keys.get(self.llm_provider, "")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
