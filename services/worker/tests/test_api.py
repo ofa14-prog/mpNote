@@ -36,3 +36,13 @@ def test_malformed_url_is_rejected():
 def test_export_missing_note_is_404():
     with _client() as c:
         assert c.get("/notes/none/export?format=md").status_code == 404
+
+
+def test_search_empty_index_returns_empty_list():
+    with _client() as c:
+        assert c.get("/search?q=anything").json() == []
+
+
+def test_search_requires_query():
+    with _client() as c:
+        assert c.get("/search").status_code == 422

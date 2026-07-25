@@ -12,6 +12,7 @@ from mynote.interfaces.schemas import (
     JobResponse,
     NoteResponse,
     NoteSummary,
+    SearchHitResponse,
 )
 
 router = APIRouter()
@@ -29,6 +30,7 @@ async def health(container: Container = Depends(get_container)) -> HealthRespons
         llm_configured=container.llm.available,
         stt_enabled=container.settings.enable_stt,
         visuals_enabled=container.settings.enable_visuals,
+        semantic_search_enabled=container.settings.enable_semantic_search,
     )
 
 
@@ -60,6 +62,25 @@ async def list_notes(
 ) -> list[NoteSummary]:
     notes = await container.notes.list_recent(limit)
     return [NoteSummary.from_domain(n) for n in notes]
+
+
+@router.get("/search", response_model=list[SearchHitResponse], tags=["search"])
+async def search(
+    q: str = Query(..., min_length=1, description="Search query."),
+    limit: int = Query(default=10, ge=1, le=50),
+    container: Container = Depends(get_container),
+) -> list[SearchHitResponse]:
+    hits = await container.search.search(q, limit=limit)
+    return [
+        SearchHitResponse(
+            note_id=h.note_id,
+            title=h.title,
+            provider=h.provider,
+            score=h.score,
+            snippet=h.snippet,
+        )
+        for h in hits
+    ]
 
 
 @router.get("/notes/{note_id}", response_model=NoteResponse, tags=["notes"])

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Job, Note } from "@/lib/types";
+import type { Job, Note, SearchHit } from "@/lib/types";
 
 /** Browser-side client that talks to the Next.js BFF (`/api/*`). */
 
@@ -31,4 +31,12 @@ export async function getNote(id: string): Promise<Note> {
 
 export function exportUrl(noteId: string, format: "md" | "html" | "json" | "pdf"): string {
   return `/api/notes/${noteId}/export?format=${format}`;
+}
+
+export async function searchNotes(query: string, signal?: AbortSignal): Promise<SearchHit[]> {
+  const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+    cache: "no-store",
+    signal,
+  });
+  return json<SearchHit[]>(res);
 }

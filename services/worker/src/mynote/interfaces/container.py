@@ -10,6 +10,7 @@ import logging
 from dataclasses import dataclass
 
 from mynote.application.ports import (
+    Embedder,
     FrameExtractor,
     JobStore,
     LLMProvider,
@@ -17,8 +18,10 @@ from mynote.application.ports import (
     Transcriber,
     VideoIngestor,
 )
+from mynote.application.search import SearchService
 from mynote.application.use_cases import GenerateNotesFromVideo
 from mynote.config import Settings
+from mynote.infrastructure.embeddings import OpenAICompatibleEmbedder
 from mynote.infrastructure.ingest import YtDlpIngestor
 from mynote.infrastructure.llm import OpenAICompatibleLLM
 from mynote.infrastructure.persistence import (
@@ -42,6 +45,7 @@ class Container:
     notes: NoteRepository
     jobs: JobStore
     use_case: GenerateNotesFromVideo
+    search: SearchService
     _closers: list[object]
 
     async def aclose(self) -> None:
@@ -109,6 +113,21 @@ def build_container(settings: Settings) -> Container:
         frame_extractor=frame_extractor,
     )
 
+    # Semantic search is opt-in; keyword search always works.
+    embedder: Embedder | None = None
+    if settings.enable_semantic_search:
+        embedder = OpenAICompatibleEmbedder(
+            base_url=settings.resolved_base_url,
+            api_key=settings.resolved_api_key,
+            model=settings.embedding_model,
+        )
+        closers.append(embedder)
+        logger.info("Semantic search: enabled (%s)", settings.embedding_model)
+    else:
+        logger.info("Semantic search: disabled (keyword only)")
+
+    search = SearchService(notes, embedder)
+
     return Container(
         settings=settings,
         ingestor=ingestor,
@@ -116,5 +135,6 @@ def build_container(settings: Settings) -> Container:
         notes=notes,
         jobs=jobs,
         use_case=use_case,
+        search=search,
         _closers=closers,
     )

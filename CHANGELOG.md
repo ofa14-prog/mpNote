@@ -18,7 +18,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   note text they illustrate (transcript-timestamp + lexical matching). Enabled
   with `ENABLE_VISUALS`; worker image builds it with `--build-arg INSTALL_VISUALS=true`.
   Frames are embedded as self-contained JPEG data URIs.
-- `/health` now reports `stt_enabled` and `visuals_enabled`.
+- Search (Milestone 4): keyword search across all notes (title + block text) with
+  length-normalized ranking and snippets, exposed at `GET /search`. Optional
+  semantic/hybrid search blends embedding cosine similarity via a new `Embedder`
+  port (OpenAI-compatible adapter), enabled with `ENABLE_SEMANTIC_SEARCH`. New web
+  search page (`/search`) with a debounced, shareable search bar.
+- `/health` now reports `stt_enabled`, `visuals_enabled` and `semantic_search_enabled`.
 
 ## [0.1.0] - 2026-07-24
 

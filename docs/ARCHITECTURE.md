@@ -54,6 +54,9 @@ Pure business model — no framework or I/O imports.
 - **Visuals** (`visuals.py`) — pure keyframe *selection* (sharpness threshold,
   perceptual-hash dedup) and *placement* (match each frame to the note section it
   illustrates by transcript timestamp + lexical overlap). No OpenCV here.
+- **Search** (`search.py`) — pure keyword scoring/snippets plus a `SearchService`
+  that optionally blends embedding cosine similarity (`Embedder` port) with the
+  keyword signal.
 
 ### `infrastructure/`
 
@@ -67,6 +70,8 @@ Swappable adapters, each implementing a port:
   perceptual hashes, and defers selection to `application/visuals`.
 - `llm/OpenAICompatibleLLM` — one client for any OpenAI-compatible endpoint;
   `LLM_PROVIDER` selects base URL / key / model. OpenRouter is the default.
+- `embeddings/OpenAICompatibleEmbedder` — optional `/embeddings` client for
+  semantic search (opt-in via `ENABLE_SEMANTIC_SEARCH`).
 - `persistence/RedisStore` and `persistence/InMemoryStore` — implement both
   `JobStore` and `NoteRepository`. In-memory is the default for tests.
 - `export/` — Markdown, HTML, JSON serializers and a PDF renderer.

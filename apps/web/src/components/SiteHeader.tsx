@@ -10,7 +10,19 @@ export function SiteHeader() {
           <Logo />
           myNote
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Link
+            href="/search"
+            aria-label="Search notes"
+            className="flex h-10 w-10 items-center justify-center rounded-pill border border-border-strong bg-surface text-muted transition-colors hover:bg-surface-raised hover:text-fg"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </Link>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

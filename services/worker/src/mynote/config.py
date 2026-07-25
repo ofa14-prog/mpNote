@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     nvidia_api_key: str = Field(default="")
     openai_api_key: str = Field(default="")
 
+    # --- Semantic search (optional) ---
+    # Blends embedding similarity with keyword search. Uses the same provider
+    # credentials/base URL as the LLM unless overridden.
+    enable_semantic_search: bool = Field(default=False)
+    embedding_model: str = Field(default="openai/text-embedding-3-small")
+
     # --- Speech-to-text (optional, Milestone 2) ---
     # Requires the 'stt' extra (faster-whisper) and ffmpeg on the host.
     enable_stt: bool = Field(default=False)

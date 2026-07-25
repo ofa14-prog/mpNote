@@ -57,3 +57,11 @@ export interface NoteSummary {
   author: string | null;
   created_at: string;
 }
+
+export interface SearchHit {
+  note_id: string;
+  title: string;
+  provider: string;
+  score: number;
+  snippet: string;
+}

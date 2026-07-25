@@ -51,5 +51,7 @@ export const worker = {
   getJob: (id: string) => request(`/jobs/${id}`),
   getNote: (id: string) => request(`/notes/${id}`),
   listNotes: (limit = 20) => request(`/notes?limit=${limit}`),
+  search: (q: string, limit = 10) =>
+    request(`/search?q=${encodeURIComponent(q)}&limit=${limit}`),
   request,
 };

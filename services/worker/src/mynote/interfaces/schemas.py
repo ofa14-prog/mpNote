@@ -69,9 +69,18 @@ class NoteResponse(BaseModel):
         return cls(**note_to_dict(note))
 
 
+class SearchHitResponse(BaseModel):
+    note_id: str
+    title: str
+    provider: str
+    score: float
+    snippet: str
+
+
 class HealthResponse(BaseModel):
     status: str
     llm_provider: str
     llm_configured: bool
     stt_enabled: bool
     visuals_enabled: bool
+    semantic_search_enabled: bool

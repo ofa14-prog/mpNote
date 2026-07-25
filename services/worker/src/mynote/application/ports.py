@@ -51,6 +51,16 @@ class LLMProvider(Protocol):
 
 
 @runtime_checkable
+class Embedder(Protocol):
+    """Produce embedding vectors for text (optional, for semantic search)."""
+
+    @property
+    def available(self) -> bool: ...
+
+    async def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+
+@runtime_checkable
 class NoteRepository(Protocol):
     async def save(self, note: Note) -> None: ...
 

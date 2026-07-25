@@ -29,10 +29,14 @@ architecture ready for the next.
 - Follow-ups: a vision model to classify *semantic* frame types (code vs. chart
   vs. talking head) and richer, model-driven frame↔paragraph matching.
 
-## Milestone 4 — Search & organization
+## Milestone 4 — Search & organization ◑ (search shipped)
 
-- Keyword, semantic and hybrid search (embeddings).
-- Projects, internal linking, version history.
+- Keyword search across all notes with snippets, plus optional semantic/hybrid
+  search via an `Embedder` port (opt-in `ENABLE_SEMANTIC_SEARCH`). Web search page
+  with a debounced, shareable search bar.
+- Still to come: projects/collections, internal linking between notes, and
+  version history. A persistent vector index (currently embeds candidates per
+  query) for large libraries.
 
 ## Milestone 5 — More providers & exports
 
