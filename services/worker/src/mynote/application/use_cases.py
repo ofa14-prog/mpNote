@@ -7,6 +7,7 @@ import uuid
 
 from mynote.application.note_factory import note_from_llm_document
 from mynote.application.ports import (
+    FrameExtractor,
     JobStore,
     LLMProvider,
     NoteRepository,
@@ -14,10 +15,12 @@ from mynote.application.ports import (
     VideoIngestor,
 )
 from mynote.application.subtitles import transcript_from_subtitles
+from mynote.application.visuals import place_keyframes
 from mynote.domain import (
     DomainError,
     Job,
     JobStatus,
+    Note,
     Transcript,
     TranscriptUnavailableError,
     Video,
@@ -41,12 +44,14 @@ class GenerateNotesFromVideo:
         note_repository: NoteRepository,
         job_store: JobStore,
         transcriber: Transcriber | None = None,
+        frame_extractor: FrameExtractor | None = None,
     ) -> None:
         self._ingestor = ingestor
         self._llm = llm
         self._notes = note_repository
         self._jobs = job_store
         self._transcriber = transcriber
+        self._frame_extractor = frame_extractor
 
     async def create_job(self, url: str) -> Job:
         job = Job(id=uuid.uuid4().hex, url=url)
@@ -80,6 +85,7 @@ class GenerateNotesFromVideo:
                 source=video.metadata,
                 language=transcript.language,
             )
+            note = await self._enrich_with_visuals(note, video, transcript)
             await self._notes.save(note)
 
             job.complete(note.id, note.title)
@@ -113,3 +119,20 @@ class GenerateNotesFromVideo:
             "No subtitles were available for this video and speech-to-text is not "
             "enabled yet. STT is planned for a future release."
         )
+
+    async def _enrich_with_visuals(self, note: Note, video: Video, transcript: Transcript) -> Note:
+        """Extract meaningful keyframes and place them beside the text they match.
+
+        Best-effort: visual failures never fail the note — the text stands alone.
+        """
+        if self._frame_extractor is None:
+            return note
+        try:
+            keyframes = await self._frame_extractor.extract(video)
+        except Exception as exc:  # noqa: BLE001 — visuals are optional enrichment
+            logger.warning("Frame extraction failed for %s: %s", note.id, exc)
+            return note
+        if not keyframes:
+            return note
+        logger.info("Placing %d keyframe(s) into note %s", len(keyframes), note.id)
+        return place_keyframes(note, keyframes, transcript)

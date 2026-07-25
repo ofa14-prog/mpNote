@@ -20,10 +20,14 @@ architecture ready for the next.
   timestamps. Missing subtitles now transcribe instead of stopping at `needs_stt`.
 - Follow-ups: word-level timestamps, technical-term correction, speaker diarization.
 
-## Milestone 3 — Visual understanding
+## Milestone 3 — Visual understanding ✅
 
-- Frame extraction with semantic filtering (slides, diagrams, code, charts).
-- Match each meaningful frame to the paragraph it illustrates.
+- OpenCV frame extraction with quality filtering: Laplacian-variance sharpness
+  drops blurry/transition frames; perceptual-hash dedup collapses repeated slides.
+- Each kept frame is placed beside the note text it illustrates, matched by
+  transcript timestamp + lexical overlap. Opt-in via `ENABLE_VISUALS`.
+- Follow-ups: a vision model to classify *semantic* frame types (code vs. chart
+  vs. talking head) and richer, model-driven frame↔paragraph matching.
 
 ## Milestone 4 — Search & organization
 

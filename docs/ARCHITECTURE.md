@@ -46,11 +46,14 @@ Pure business model — no framework or I/O imports.
 ### `application/`
 
 - **Ports** (`ports.py`) — protocols the use cases depend on: `VideoIngestor`,
-  `Transcriber`, `LLMProvider`, `NoteRepository`, `JobStore`.
+  `Transcriber`, `LLMProvider`, `FrameExtractor`, `NoteRepository`, `JobStore`.
 - **Use cases** (`use_cases.py`) — `GenerateNotesFromVideo` orchestrates ingest →
-  transcript → structuring → persistence, updating job status at each step.
+  transcript → structuring → visual enrichment → persistence, updating job status.
 - **Prompts** (`prompts.py`) — the anti-hallucination system prompt and the note
   JSON schema description.
+- **Visuals** (`visuals.py`) — pure keyframe *selection* (sharpness threshold,
+  perceptual-hash dedup) and *placement* (match each frame to the note section it
+  illustrates by transcript timestamp + lexical overlap). No OpenCV here.
 
 ### `infrastructure/`
 
@@ -59,6 +62,9 @@ Swappable adapters, each implementing a port:
 - `ingest/YtDlpIngestor` — metadata + subtitles via `yt-dlp`; VTT/SRT parsing.
 - `transcription/WhisperTranscriber` — optional faster-whisper STT (opt-in via
   `ENABLE_STT`); downloads audio with yt-dlp and produces a timestamped transcript.
+- `visual/OpenCVFrameExtractor` — optional keyframe extraction (opt-in via
+  `ENABLE_VISUALS`); downloads the video, samples frames, computes sharpness and
+  perceptual hashes, and defers selection to `application/visuals`.
 - `llm/OpenAICompatibleLLM` — one client for any OpenAI-compatible endpoint;
   `LLM_PROVIDER` selects base URL / key / model. OpenRouter is the default.
 - `persistence/RedisStore` and `persistence/InMemoryStore` — implement both

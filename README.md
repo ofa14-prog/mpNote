@@ -19,14 +19,17 @@ invented content.
 Paste a video URL (YouTube today; more providers on the roadmap). myNote:
 
 1. **Extracts metadata** — title, author, duration, language, chapters, thumbnail.
-2. **Retrieves the transcript** — subtitles first (via `yt-dlp`); speech-to-text is
-   a pluggable stage on the roadmap.
+2. **Retrieves the transcript** — subtitles first (via `yt-dlp`); optional Whisper
+   speech-to-text (`ENABLE_STT`) when a video has no captions.
 3. **Structures the content** — an LLM reorganizes the transcript into headings,
    lists, tables, definitions, callouts and code blocks. It only *reorganizes*:
    the logical order is preserved and **no new facts are invented**.
-4. **Renders premium notes** — a calm, minimalist reading experience with a real
+4. **Illustrates it** *(optional, `ENABLE_VISUALS`)* — extracts clear, meaningful
+   frames (slides, diagrams, charts), drops blurry and duplicate ones, and places
+   each beside the text it illustrates.
+5. **Renders premium notes** — a calm, minimalist reading experience with a real
    design system, light/dark themes and an automatic table of contents.
-5. **Exports** — Markdown, HTML, PDF and JSON.
+6. **Exports** — Markdown, HTML, PDF and JSON.
 
 ## Why it is not "just a summarizer"
 

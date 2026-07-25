@@ -21,6 +21,7 @@ from mynote.domain.note import (
 )
 from mynote.domain.transcript import Transcript, TranscriptSegment
 from mynote.domain.video import Chapter, Video, VideoMetadata
+from mynote.domain.visual import Keyframe
 
 __all__ = [
     "Block",
@@ -33,6 +34,7 @@ __all__ = [
     "ImageBlock",
     "Job",
     "JobStatus",
+    "Keyframe",
     "ListBlock",
     "Note",
     "NoteGenerationError",

@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     whisper_device: str = Field(default="cpu")
     whisper_compute_type: str = Field(default="int8")
 
+    # --- Visual keyframes (optional, Milestone 3) ---
+    # Requires the 'visuals' extra (opencv-python-headless) and ffmpeg.
+    enable_visuals: bool = Field(default=False)
+    visuals_sample_interval: float = Field(default=4.0)
+    visuals_max_frames: int = Field(default=8)
+    visuals_min_sharpness: float = Field(default=100.0)
+    visuals_max_resolution: int = Field(default=480)
+
     # --- Storage ---
     redis_url: str = Field(default="")
 

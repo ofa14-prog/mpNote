@@ -12,7 +12,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   behind the existing `Transcriber` port, enabled with `ENABLE_STT`. Videos
   without subtitles are now transcribed from audio instead of stopping at
   `needs_stt`. Worker image builds STT support with `--build-arg INSTALL_STT=true`.
-- `/health` now reports `stt_enabled`.
+- Visual keyframes (Milestone 3): optional `FrameExtractor` port with an OpenCV
+  adapter that samples video frames, drops blurry/duplicate ones (Laplacian
+  sharpness + perceptual-hash dedup), and places the clearest frames beside the
+  note text they illustrate (transcript-timestamp + lexical matching). Enabled
+  with `ENABLE_VISUALS`; worker image builds it with `--build-arg INSTALL_VISUALS=true`.
+  Frames are embedded as self-contained JPEG data URIs.
+- `/health` now reports `stt_enabled` and `visuals_enabled`.
 
 ## [0.1.0] - 2026-07-24
 

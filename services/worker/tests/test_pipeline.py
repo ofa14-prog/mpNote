@@ -130,3 +130,50 @@ async def test_stt_fills_in_when_subtitles_missing():
 
     assert job.status is JobStatus.COMPLETED
     assert "Spoken content." in (llm.seen_transcript or "")
+
+
+@pytest.mark.asyncio
+async def test_visuals_enrich_note_when_extractor_present():
+    from mynote.domain import ImageBlock, Keyframe
+
+    class FakeExtractor:
+        async def extract(self, video: Video):
+            return [Keyframe(timestamp=1.0, image="data:image/jpeg;base64,AAA")]
+
+    llm = FakeLLM()  # emits an "Overview" heading + a paragraph
+    jobs = InMemoryJobStore()
+    notes = InMemoryNoteRepository()
+    use_case = GenerateNotesFromVideo(
+        ingestor=FakeIngestor(Video(metadata=META, subtitles={"en": VTT})),
+        llm=llm,
+        note_repository=notes,
+        job_store=jobs,
+        frame_extractor=FakeExtractor(),
+    )
+    job = await use_case.create_job("https://youtube.com/watch?v=abc")
+    await use_case.run(job)
+
+    note = await notes.get(job.note_id)
+    assert note is not None
+    assert any(isinstance(b, ImageBlock) for b in note.blocks)
+
+
+@pytest.mark.asyncio
+async def test_visual_failure_does_not_fail_note():
+    class BrokenExtractor:
+        async def extract(self, video: Video):
+            raise RuntimeError("gpu exploded")
+
+    jobs = InMemoryJobStore()
+    notes = InMemoryNoteRepository()
+    use_case = GenerateNotesFromVideo(
+        ingestor=FakeIngestor(Video(metadata=META, subtitles={"en": VTT})),
+        llm=FakeLLM(),
+        note_repository=notes,
+        job_store=jobs,
+        frame_extractor=BrokenExtractor(),
+    )
+    job = await use_case.create_job("https://youtube.com/watch?v=abc")
+    await use_case.run(job)
+
+    assert job.status is JobStatus.COMPLETED  # visuals are best-effort

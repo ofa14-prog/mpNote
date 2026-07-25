@@ -74,3 +74,4 @@ class HealthResponse(BaseModel):
     llm_provider: str
     llm_configured: bool
     stt_enabled: bool
+    visuals_enabled: bool

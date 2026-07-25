@@ -10,6 +10,7 @@ import logging
 from dataclasses import dataclass
 
 from mynote.application.ports import (
+    FrameExtractor,
     JobStore,
     LLMProvider,
     NoteRepository,
@@ -28,6 +29,7 @@ from mynote.infrastructure.persistence import (
 )
 from mynote.infrastructure.persistence.redis_store import create_redis_client
 from mynote.infrastructure.transcription import WhisperTranscriber
+from mynote.infrastructure.visual import OpenCVFrameExtractor
 
 logger = logging.getLogger(__name__)
 
@@ -85,12 +87,26 @@ def build_container(settings: Settings) -> Container:
     else:
         logger.info("Speech-to-text: disabled (set ENABLE_STT=true to enable)")
 
+    # Visual keyframe extraction is opt-in too.
+    frame_extractor: FrameExtractor | None = None
+    if settings.enable_visuals:
+        frame_extractor = OpenCVFrameExtractor(
+            sample_interval=settings.visuals_sample_interval,
+            max_frames=settings.visuals_max_frames,
+            min_sharpness=settings.visuals_min_sharpness,
+            max_resolution=settings.visuals_max_resolution,
+        )
+        logger.info("Visual keyframes: enabled (every %.0fs)", settings.visuals_sample_interval)
+    else:
+        logger.info("Visual keyframes: disabled (set ENABLE_VISUALS=true to enable)")
+
     use_case = GenerateNotesFromVideo(
         ingestor=ingestor,
         llm=llm,
         note_repository=notes,
         job_store=jobs,
         transcriber=transcriber,
+        frame_extractor=frame_extractor,
     )
 
     return Container(

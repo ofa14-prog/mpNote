@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from mynote.domain import Job, Note, Transcript, Video
+from mynote.domain import Job, Keyframe, Note, Transcript, Video
 
 
 @runtime_checkable
@@ -18,6 +18,13 @@ class VideoIngestor(Protocol):
     def supports(self, url: str) -> bool: ...
 
     async def ingest(self, url: str) -> Video: ...
+
+
+@runtime_checkable
+class FrameExtractor(Protocol):
+    """Extract meaningful, deduplicated keyframes (as data URIs) from a video."""
+
+    async def extract(self, video: Video) -> list[Keyframe]: ...
 
 
 @runtime_checkable
