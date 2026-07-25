@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from mynote.domain import Job, Keyframe, Note, Transcript, Video
+from mynote.domain import Collection, Job, Keyframe, Note, Transcript, Video
 
 
 @runtime_checkable
@@ -74,3 +74,23 @@ class JobStore(Protocol):
     async def save(self, job: Job) -> None: ...
 
     async def get(self, job_id: str) -> Job | None: ...
+
+
+@runtime_checkable
+class CollectionStore(Protocol):
+    async def save(self, collection: Collection) -> None: ...
+
+    async def get(self, collection_id: str) -> Collection | None: ...
+
+    async def list_all(self) -> list[Collection]: ...
+
+    async def delete(self, collection_id: str) -> None: ...
+
+
+@runtime_checkable
+class VersionIndex(Protocol):
+    """Tracks the note ids produced for the same source video, in order."""
+
+    async def add(self, lineage_key: str, note_id: str) -> None: ...
+
+    async def versions(self, lineage_key: str) -> list[str]: ...

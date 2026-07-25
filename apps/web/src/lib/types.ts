@@ -65,3 +65,17 @@ export interface SearchHit {
   score: number;
   snippet: string;
 }
+
+export interface CollectionSummary {
+  id: string;
+  name: string;
+  note_count: number;
+  created_at: string;
+}
+
+export interface Collection {
+  id: string;
+  name: string;
+  created_at: string;
+  notes: NoteSummary[];
+}

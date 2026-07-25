@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from mynote.domain import Job, Note
+from mynote.domain import Collection, Job, Note
 from mynote.infrastructure.persistence.serialization import note_to_dict
 
 
@@ -67,6 +67,46 @@ class NoteResponse(BaseModel):
     @classmethod
     def from_domain(cls, note: Note) -> NoteResponse:
         return cls(**note_to_dict(note))
+
+
+class CreateCollectionRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+
+
+class AddNoteRequest(BaseModel):
+    note_id: str = Field(..., min_length=1)
+
+
+class CollectionSummary(BaseModel):
+    id: str
+    name: str
+    note_count: int
+    created_at: str
+
+    @classmethod
+    def from_domain(cls, collection: Collection) -> CollectionSummary:
+        return cls(
+            id=collection.id,
+            name=collection.name,
+            note_count=len(collection.note_ids),
+            created_at=collection.created_at.isoformat(),
+        )
+
+
+class CollectionResponse(BaseModel):
+    id: str
+    name: str
+    created_at: str
+    notes: list[NoteSummary]
+
+    @classmethod
+    def build(cls, collection: Collection, notes: list[Note]) -> CollectionResponse:
+        return cls(
+            id=collection.id,
+            name=collection.name,
+            created_at=collection.created_at.isoformat(),
+            notes=[NoteSummary.from_domain(n) for n in notes],
+        )
 
 
 class SearchHitResponse(BaseModel):

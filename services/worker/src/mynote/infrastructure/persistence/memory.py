@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 from collections import OrderedDict
 
-from mynote.domain import Job, Note
+from mynote.domain import Collection, Job, Note
 
 
 class InMemoryJobStore:
@@ -40,3 +40,38 @@ class InMemoryNoteRepository:
 
     async def list_recent(self, limit: int = 20) -> list[Note]:
         return list(reversed(list(self._notes.values())))[:limit]
+
+
+class InMemoryCollectionStore:
+    def __init__(self) -> None:
+        self._items: dict[str, Collection] = {}
+        self._lock = asyncio.Lock()
+
+    async def save(self, collection: Collection) -> None:
+        async with self._lock:
+            self._items[collection.id] = collection
+
+    async def get(self, collection_id: str) -> Collection | None:
+        return self._items.get(collection_id)
+
+    async def list_all(self) -> list[Collection]:
+        return sorted(self._items.values(), key=lambda c: c.created_at, reverse=True)
+
+    async def delete(self, collection_id: str) -> None:
+        async with self._lock:
+            self._items.pop(collection_id, None)
+
+
+class InMemoryVersionIndex:
+    def __init__(self) -> None:
+        self._lineages: dict[str, list[str]] = {}
+        self._lock = asyncio.Lock()
+
+    async def add(self, lineage_key: str, note_id: str) -> None:
+        async with self._lock:
+            ids = self._lineages.setdefault(lineage_key, [])
+            if note_id not in ids:
+                ids.append(note_id)
+
+    async def versions(self, lineage_key: str) -> list[str]:
+        return list(reversed(self._lineages.get(lineage_key, [])))

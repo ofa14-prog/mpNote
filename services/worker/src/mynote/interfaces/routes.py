@@ -4,9 +4,15 @@ from __future__ import annotations
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 
+from mynote.application.collections import CollectionNotFoundError, NoteNotFoundError
+from mynote.application.versions import lineage_key
 from mynote.infrastructure.export import EXPORT_MEDIA_TYPES, export_note
 from mynote.interfaces.container import Container
 from mynote.interfaces.schemas import (
+    AddNoteRequest,
+    CollectionResponse,
+    CollectionSummary,
+    CreateCollectionRequest,
     CreateJobRequest,
     HealthResponse,
     JobResponse,
@@ -112,3 +118,96 @@ async def export(
         media_type=EXPORT_MEDIA_TYPES[format],
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.get("/notes/{note_id}/versions", response_model=list[NoteSummary], tags=["notes"])
+async def note_versions(
+    note_id: str, container: Container = Depends(get_container)
+) -> list[NoteSummary]:
+    note = await container.notes.get(note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail="Note not found.")
+    version_ids = await container.versions.versions(lineage_key(note.source))
+    summaries: list[NoteSummary] = []
+    for vid in version_ids:
+        versioned = await container.notes.get(vid)
+        if versioned is not None:
+            summaries.append(NoteSummary.from_domain(versioned))
+    return summaries
+
+
+# --- Collections ----------------------------------------------------------
+
+
+@router.post(
+    "/collections", response_model=CollectionSummary, status_code=201, tags=["collections"]
+)
+async def create_collection(
+    payload: CreateCollectionRequest, container: Container = Depends(get_container)
+) -> CollectionSummary:
+    collection = await container.collections.create(payload.name)
+    return CollectionSummary.from_domain(collection)
+
+
+@router.get("/collections", response_model=list[CollectionSummary], tags=["collections"])
+async def list_collections(
+    container: Container = Depends(get_container),
+) -> list[CollectionSummary]:
+    return [CollectionSummary.from_domain(c) for c in await container.collections.list()]
+
+
+@router.get("/collections/{collection_id}", response_model=CollectionResponse, tags=["collections"])
+async def get_collection(
+    collection_id: str, container: Container = Depends(get_container)
+) -> CollectionResponse:
+    collection = await container.collections.get(collection_id)
+    if collection is None:
+        raise HTTPException(status_code=404, detail="Collection not found.")
+    notes = []
+    for note_id in collection.note_ids:
+        note = await container.notes.get(note_id)
+        if note is not None:
+            notes.append(note)
+    return CollectionResponse.build(collection, notes)
+
+
+@router.delete("/collections/{collection_id}", status_code=204, tags=["collections"])
+async def delete_collection(
+    collection_id: str, container: Container = Depends(get_container)
+) -> Response:
+    await container.collections.delete(collection_id)
+    return Response(status_code=204)
+
+
+@router.post(
+    "/collections/{collection_id}/notes", response_model=CollectionResponse, tags=["collections"]
+)
+async def add_note_to_collection(
+    collection_id: str,
+    payload: AddNoteRequest,
+    container: Container = Depends(get_container),
+) -> CollectionResponse:
+    try:
+        await container.collections.add_note(collection_id, payload.note_id)
+    except CollectionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Collection not found.") from exc
+    except NoteNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Note not found.") from exc
+    return await get_collection(collection_id, container)
+
+
+@router.delete(
+    "/collections/{collection_id}/notes/{note_id}",
+    response_model=CollectionResponse,
+    tags=["collections"],
+)
+async def remove_note_from_collection(
+    collection_id: str,
+    note_id: str,
+    container: Container = Depends(get_container),
+) -> CollectionResponse:
+    try:
+        await container.collections.remove_note(collection_id, note_id)
+    except CollectionNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Collection not found.") from exc
+    return await get_collection(collection_id, container)

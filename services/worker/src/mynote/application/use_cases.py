@@ -12,9 +12,11 @@ from mynote.application.ports import (
     LLMProvider,
     NoteRepository,
     Transcriber,
+    VersionIndex,
     VideoIngestor,
 )
 from mynote.application.subtitles import transcript_from_subtitles
+from mynote.application.versions import lineage_key
 from mynote.application.visuals import place_keyframes
 from mynote.domain import (
     DomainError,
@@ -45,6 +47,7 @@ class GenerateNotesFromVideo:
         job_store: JobStore,
         transcriber: Transcriber | None = None,
         frame_extractor: FrameExtractor | None = None,
+        version_index: VersionIndex | None = None,
     ) -> None:
         self._ingestor = ingestor
         self._llm = llm
@@ -52,6 +55,7 @@ class GenerateNotesFromVideo:
         self._jobs = job_store
         self._transcriber = transcriber
         self._frame_extractor = frame_extractor
+        self._versions = version_index
 
     async def create_job(self, url: str) -> Job:
         job = Job(id=uuid.uuid4().hex, url=url)
@@ -87,6 +91,8 @@ class GenerateNotesFromVideo:
             )
             note = await self._enrich_with_visuals(note, video, transcript)
             await self._notes.save(note)
+            if self._versions is not None:
+                await self._versions.add(lineage_key(video.metadata), note.id)
 
             job.complete(note.id, note.title)
             await self._jobs.save(job)

@@ -33,6 +33,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = await safeDetail(res);
     throw new WorkerError(detail, res.status);
   }
+  if (res.status === 204) {
+    return undefined as T;
+  }
   return (await res.json()) as T;
 }
 
@@ -53,5 +56,18 @@ export const worker = {
   listNotes: (limit = 20) => request(`/notes?limit=${limit}`),
   search: (q: string, limit = 10) =>
     request(`/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+  listCollections: () => request(`/collections`),
+  getCollection: (id: string) => request(`/collections/${id}`),
+  createCollection: (name: string) =>
+    request(`/collections`, { method: "POST", body: JSON.stringify({ name }) }),
+  deleteCollection: (id: string) => request(`/collections/${id}`, { method: "DELETE" }),
+  addNoteToCollection: (id: string, noteId: string) =>
+    request(`/collections/${id}/notes`, {
+      method: "POST",
+      body: JSON.stringify({ note_id: noteId }),
+    }),
+  removeNoteFromCollection: (id: string, noteId: string) =>
+    request(`/collections/${id}/notes/${noteId}`, { method: "DELETE" }),
+  getVersions: (noteId: string) => request(`/notes/${noteId}/versions`),
   request,
 };

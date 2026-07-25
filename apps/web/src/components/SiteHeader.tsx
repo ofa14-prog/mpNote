@@ -12,6 +12,12 @@ export function SiteHeader() {
         </Link>
         <div className="flex items-center gap-2">
           <Link
+            href="/collections"
+            className="hidden h-10 items-center rounded-pill px-4 text-sm text-muted transition-colors hover:bg-surface-raised hover:text-fg sm:inline-flex"
+          >
+            Collections
+          </Link>
+          <Link
             href="/search"
             aria-label="Search notes"
             className="flex h-10 w-10 items-center justify-center rounded-pill border border-border-strong bg-surface text-muted transition-colors hover:bg-surface-raised hover:text-fg"

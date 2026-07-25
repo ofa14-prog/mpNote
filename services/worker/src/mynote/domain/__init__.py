@@ -1,5 +1,6 @@
 """Pure domain model. No framework, I/O or third-party SDK imports allowed here."""
 
+from mynote.domain.collection import Collection
 from mynote.domain.errors import (
     DomainError,
     NoteGenerationError,
@@ -29,6 +30,7 @@ __all__ = [
     "CalloutVariant",
     "Chapter",
     "CodeBlock",
+    "Collection",
     "DomainError",
     "HeadingBlock",
     "ImageBlock",

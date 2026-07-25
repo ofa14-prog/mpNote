@@ -16,6 +16,7 @@ from mynote.domain import (
     CalloutVariant,
     Chapter,
     CodeBlock,
+    Collection,
     HeadingBlock,
     ImageBlock,
     Job,
@@ -134,4 +135,25 @@ def job_from_dict(data: dict) -> Job:
         error=data.get("error"),
         created_at=datetime.fromisoformat(data["created_at"]),
         updated_at=datetime.fromisoformat(data["updated_at"]),
+    )
+
+
+# --- Collection -----------------------------------------------------------
+
+
+def collection_to_dict(collection: Collection) -> dict:
+    return {
+        "id": collection.id,
+        "name": collection.name,
+        "note_ids": list(collection.note_ids),
+        "created_at": collection.created_at.isoformat(),
+    }
+
+
+def collection_from_dict(data: dict) -> Collection:
+    return Collection(
+        id=data["id"],
+        name=data["name"],
+        note_ids=tuple(data.get("note_ids", [])),
+        created_at=datetime.fromisoformat(data["created_at"]),
     )

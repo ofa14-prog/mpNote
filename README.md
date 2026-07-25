@@ -29,8 +29,9 @@ Paste a video URL (YouTube today; more providers on the roadmap). myNote:
    each beside the text it illustrates.
 5. **Renders premium notes** — a calm, minimalist reading experience with a real
    design system, light/dark themes and an automatic table of contents.
-6. **Search** — keyword search across all notes, with optional semantic/hybrid
-   ranking (`ENABLE_SEMANTIC_SEARCH`).
+6. **Search & organize** — keyword search (optional semantic/hybrid via
+   `ENABLE_SEMANTIC_SEARCH`), collections to group notes, and version history for
+   notes regenerated from the same video.
 7. **Exports** — Markdown, HTML, PDF and JSON.
 
 ## Why it is not "just a summarizer"

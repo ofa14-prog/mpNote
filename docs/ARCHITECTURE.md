@@ -57,6 +57,10 @@ Pure business model — no framework or I/O imports.
 - **Search** (`search.py`) — pure keyword scoring/snippets plus a `SearchService`
   that optionally blends embedding cosine similarity (`Embedder` port) with the
   keyword signal.
+- **Collections** (`collections.py`) — `CollectionService` manages note groupings
+  over a `CollectionStore` port. **Versions** (`versions.py`) — `lineage_key`
+  groups notes from the same source video; the use case records each into a
+  `VersionIndex` port.
 
 ### `infrastructure/`
 
@@ -72,8 +76,9 @@ Swappable adapters, each implementing a port:
   `LLM_PROVIDER` selects base URL / key / model. OpenRouter is the default.
 - `embeddings/OpenAICompatibleEmbedder` — optional `/embeddings` client for
   semantic search (opt-in via `ENABLE_SEMANTIC_SEARCH`).
-- `persistence/RedisStore` and `persistence/InMemoryStore` — implement both
-  `JobStore` and `NoteRepository`. In-memory is the default for tests.
+- `persistence/` — Redis and in-memory implementations of `JobStore`,
+  `NoteRepository`, `CollectionStore` and `VersionIndex`. In-memory is the default
+  for tests.
 - `export/` — Markdown, HTML, JSON serializers and a PDF renderer.
 
 ### `interfaces/`

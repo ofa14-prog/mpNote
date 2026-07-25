@@ -1,6 +1,6 @@
 "use client";
 
-import type { Job, Note, SearchHit } from "@/lib/types";
+import type { Collection, CollectionSummary, Job, Note, NoteSummary, SearchHit } from "@/lib/types";
 
 /** Browser-side client that talks to the Next.js BFF (`/api/*`). */
 
@@ -39,4 +39,42 @@ export async function searchNotes(query: string, signal?: AbortSignal): Promise<
     signal,
   });
   return json<SearchHit[]>(res);
+}
+
+export async function listCollections(): Promise<CollectionSummary[]> {
+  return json<CollectionSummary[]>(await fetch("/api/collections", { cache: "no-store" }));
+}
+
+export async function createCollection(name: string): Promise<CollectionSummary> {
+  const res = await fetch("/api/collections", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  return json<CollectionSummary>(res);
+}
+
+export async function addNoteToCollection(collectionId: string, noteId: string): Promise<Collection> {
+  const res = await fetch(`/api/collections/${collectionId}/notes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ note_id: noteId }),
+  });
+  return json<Collection>(res);
+}
+
+export async function removeNoteFromCollection(
+  collectionId: string,
+  noteId: string,
+): Promise<Collection> {
+  const res = await fetch(`/api/collections/${collectionId}/notes/${noteId}`, {
+    method: "DELETE",
+  });
+  return json<Collection>(res);
+}
+
+export async function getVersions(noteId: string): Promise<NoteSummary[]> {
+  return json<NoteSummary[]>(
+    await fetch(`/api/notes/${noteId}/versions`, { cache: "no-store" }),
+  );
 }

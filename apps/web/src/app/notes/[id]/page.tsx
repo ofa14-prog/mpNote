@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
+import { AddToCollection } from "@/components/notes/AddToCollection";
 import { ExportMenu } from "@/components/notes/ExportMenu";
 import { NoteRenderer } from "@/components/notes/NoteRenderer";
+import { NoteVersions } from "@/components/notes/NoteVersions";
 import { TableOfContents } from "@/components/notes/TableOfContents";
 import { Badge } from "@/components/ui/Badge";
 import { WorkerError, worker } from "@/lib/worker";
@@ -42,7 +44,10 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
       <header className="space-y-3 border-b border-border pb-6">
         <div className="flex items-start justify-between gap-4">
           <h1 className="text-balance text-3xl font-semibold tracking-tight">{note.title}</h1>
-          <ExportMenu noteId={note.id} />
+          <div className="flex flex-shrink-0 items-center gap-2">
+            <AddToCollection noteId={note.id} />
+            <ExportMenu noteId={note.id} />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <Badge tone="accent">{note.source.provider}</Badge>
@@ -63,8 +68,9 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
           <NoteRenderer blocks={note.blocks} />
         </div>
         <aside className="mt-10 lg:mt-0">
-          <div className="lg:sticky lg:top-20">
+          <div className="space-y-8 lg:sticky lg:top-20">
             <TableOfContents blocks={note.blocks} />
+            <NoteVersions noteId={note.id} />
           </div>
         </aside>
       </div>

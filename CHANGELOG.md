@@ -23,6 +23,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   semantic/hybrid search blends embedding cosine similarity via a new `Embedder`
   port (OpenAI-compatible adapter), enabled with `ENABLE_SEMANTIC_SEARCH`. New web
   search page (`/search`) with a debounced, shareable search bar.
+- Organization (Milestone 4): collections (projects) to group notes — `Collection`
+  domain model, `CollectionStore` port (in-memory + Redis), `CollectionService`,
+  and `/collections` CRUD + membership endpoints. Version history via a
+  `VersionIndex` port that tracks every note generated from the same source video;
+  `GET /notes/{id}/versions` lists them. New web pages: `/collections`,
+  `/collections/{id}`, plus "Add to collection" and a versions list on the note page.
 - `/health` now reports `stt_enabled`, `visuals_enabled` and `semantic_search_enabled`.
 
 ## [0.1.0] - 2026-07-24

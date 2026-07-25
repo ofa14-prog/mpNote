@@ -46,3 +46,28 @@ def test_search_empty_index_returns_empty_list():
 def test_search_requires_query():
     with _client() as c:
         assert c.get("/search").status_code == 422
+
+
+def test_collection_lifecycle_via_api():
+    with _client() as c:
+        created = c.post("/collections", json={"name": "Physics"})
+        assert created.status_code == 201
+        cid = created.json()["id"]
+        assert created.json()["note_count"] == 0
+
+        assert any(x["id"] == cid for x in c.get("/collections").json())
+
+        detail = c.get(f"/collections/{cid}")
+        assert detail.status_code == 200
+        assert detail.json()["notes"] == []
+
+        # Adding a non-existent note is a 404.
+        assert c.post(f"/collections/{cid}/notes", json={"note_id": "ghost"}).status_code == 404
+
+        assert c.delete(f"/collections/{cid}").status_code == 204
+        assert c.get(f"/collections/{cid}").status_code == 404
+
+
+def test_versions_of_missing_note_is_404():
+    with _client() as c:
+        assert c.get("/notes/none/versions").status_code == 404

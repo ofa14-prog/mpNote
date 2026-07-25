@@ -9,13 +9,16 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
+from mynote.application.collections import CollectionService
 from mynote.application.ports import (
+    CollectionStore,
     Embedder,
     FrameExtractor,
     JobStore,
     LLMProvider,
     NoteRepository,
     Transcriber,
+    VersionIndex,
     VideoIngestor,
 )
 from mynote.application.search import SearchService
@@ -25,10 +28,14 @@ from mynote.infrastructure.embeddings import OpenAICompatibleEmbedder
 from mynote.infrastructure.ingest import YtDlpIngestor
 from mynote.infrastructure.llm import OpenAICompatibleLLM
 from mynote.infrastructure.persistence import (
+    InMemoryCollectionStore,
     InMemoryJobStore,
     InMemoryNoteRepository,
+    InMemoryVersionIndex,
+    RedisCollectionStore,
     RedisJobStore,
     RedisNoteRepository,
+    RedisVersionIndex,
 )
 from mynote.infrastructure.persistence.redis_store import create_redis_client
 from mynote.infrastructure.transcription import WhisperTranscriber
@@ -46,6 +53,8 @@ class Container:
     jobs: JobStore
     use_case: GenerateNotesFromVideo
     search: SearchService
+    collections: CollectionService
+    versions: VersionIndex
     _closers: list[object]
 
     async def aclose(self) -> None:
@@ -68,15 +77,21 @@ def build_container(settings: Settings) -> Container:
 
     closers: list[object] = [ingestor, llm]
 
+    collection_store: CollectionStore
+    versions: VersionIndex
     if settings.redis_url:
         client = create_redis_client(settings.redis_url)
         notes: NoteRepository = RedisNoteRepository(client)
         jobs: JobStore = RedisJobStore(client)
+        collection_store = RedisCollectionStore(client)
+        versions = RedisVersionIndex(client)
         closers.append(client)
         logger.info("Persistence: Redis (%s)", settings.redis_url)
     else:
         notes = InMemoryNoteRepository()
         jobs = InMemoryJobStore()
+        collection_store = InMemoryCollectionStore()
+        versions = InMemoryVersionIndex()
         logger.info("Persistence: in-memory (set REDIS_URL for shared storage)")
 
     # Speech-to-text is opt-in. When disabled, missing subtitles => needs_stt.
@@ -111,6 +126,7 @@ def build_container(settings: Settings) -> Container:
         job_store=jobs,
         transcriber=transcriber,
         frame_extractor=frame_extractor,
+        version_index=versions,
     )
 
     # Semantic search is opt-in; keyword search always works.
@@ -127,6 +143,7 @@ def build_container(settings: Settings) -> Container:
         logger.info("Semantic search: disabled (keyword only)")
 
     search = SearchService(notes, embedder)
+    collections = CollectionService(collection_store, notes)
 
     return Container(
         settings=settings,
@@ -136,5 +153,7 @@ def build_container(settings: Settings) -> Container:
         jobs=jobs,
         use_case=use_case,
         search=search,
+        collections=collections,
+        versions=versions,
         _closers=closers,
     )
