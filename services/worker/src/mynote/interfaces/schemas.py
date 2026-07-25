@@ -73,3 +73,4 @@ class HealthResponse(BaseModel):
     status: str
     llm_provider: str
     llm_configured: bool
+    stt_enabled: bool

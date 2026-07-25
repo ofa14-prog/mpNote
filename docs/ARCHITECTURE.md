@@ -57,7 +57,8 @@ Pure business model — no framework or I/O imports.
 Swappable adapters, each implementing a port:
 
 - `ingest/YtDlpIngestor` — metadata + subtitles via `yt-dlp`; VTT/SRT parsing.
-- `transcription/WhisperTranscriber` — **stub** for the roadmap STT stage.
+- `transcription/WhisperTranscriber` — optional faster-whisper STT (opt-in via
+  `ENABLE_STT`); downloads audio with yt-dlp and produces a timestamped transcript.
 - `llm/OpenAICompatibleLLM` — one client for any OpenAI-compatible endpoint;
   `LLM_PROVIDER` selects base URL / key / model. OpenRouter is the default.
 - `persistence/RedisStore` and `persistence/InMemoryStore` — implement both

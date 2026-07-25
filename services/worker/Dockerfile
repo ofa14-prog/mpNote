@@ -9,11 +9,14 @@ WORKDIR /app
 
 # ---- builder: install deps into a venv -----------------------------------
 FROM base AS builder
+# Build with STT support: `docker build --build-arg INSTALL_STT=true`.
+ARG INSTALL_STT=false
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install --upgrade pip && pip install .
+RUN pip install --upgrade pip && \
+    if [ "$INSTALL_STT" = "true" ]; then pip install ".[stt]"; else pip install .; fi
 
 # ---- runtime -------------------------------------------------------------
 FROM base AS runtime

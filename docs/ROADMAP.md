@@ -13,11 +13,12 @@ architecture ready for the next.
 - Exports: Markdown, HTML, PDF, JSON.
 - OSS scaffolding + CI.
 
-## Milestone 2 — Speech-to-text
+## Milestone 2 — Speech-to-text ✅
 
-- Whisper-based transcription behind the existing `Transcriber` port.
-- Punctuation restoration, capitalization, word-level timestamps.
-- Multilingual support and technical-term correction.
+- Whisper-based transcription (faster-whisper) behind the `Transcriber` port.
+- Opt-in via `ENABLE_STT`; audio downloaded with yt-dlp, VAD filtering, segment
+  timestamps. Missing subtitles now transcribe instead of stopping at `needs_stt`.
+- Follow-ups: word-level timestamps, technical-term correction, speaker diarization.
 
 ## Milestone 3 — Visual understanding
 

@@ -6,6 +6,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Speech-to-text (Milestone 2): optional Whisper transcription via faster-whisper
+  behind the existing `Transcriber` port, enabled with `ENABLE_STT`. Videos
+  without subtitles are now transcribed from audio instead of stopping at
+  `needs_stt`. Worker image builds STT support with `--build-arg INSTALL_STT=true`.
+- `/health` now reports `stt_enabled`.
+
 ## [0.1.0] - 2026-07-24
 
 ### Added

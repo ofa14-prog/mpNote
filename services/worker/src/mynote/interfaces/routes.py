@@ -27,6 +27,7 @@ async def health(container: Container = Depends(get_container)) -> HealthRespons
         status="ok",
         llm_provider=container.settings.llm_provider,
         llm_configured=container.llm.available,
+        stt_enabled=container.settings.enable_stt,
     )
 
 

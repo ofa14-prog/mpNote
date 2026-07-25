@@ -101,3 +101,32 @@ async def test_unconfigured_llm_fails_cleanly():
     job, _ = await _run(FakeIngestor(video), Unconfigured(available=False))
     assert job.status is JobStatus.FAILED
     assert "api key" in (job.error or "").lower()
+
+
+@pytest.mark.asyncio
+async def test_stt_fills_in_when_subtitles_missing():
+    from mynote.domain import Transcript, TranscriptSegment
+
+    class FakeTranscriber:
+        async def transcribe(self, video: Video) -> Transcript:
+            return Transcript(
+                segments=(TranscriptSegment(text="Spoken content.", start=0.0, end=2.0),),
+                language="en",
+                source="stt:whisper",
+            )
+
+    llm = FakeLLM()
+    jobs = InMemoryJobStore()
+    notes = InMemoryNoteRepository()
+    use_case = GenerateNotesFromVideo(
+        ingestor=FakeIngestor(Video(metadata=META, subtitles={})),
+        llm=llm,
+        note_repository=notes,
+        job_store=jobs,
+        transcriber=FakeTranscriber(),
+    )
+    job = await use_case.create_job("https://youtube.com/watch?v=abc")
+    await use_case.run(job)
+
+    assert job.status is JobStatus.COMPLETED
+    assert "Spoken content." in (llm.seen_transcript or "")

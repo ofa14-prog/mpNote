@@ -17,6 +17,9 @@ services:
   worker:
     build:
       context: ./services/worker
+      args:
+        # Set INSTALL_STT=true in your environment to build with Whisper support.
+        INSTALL_STT: ${INSTALL_STT:-false}
     restart: unless-stopped
     env_file: [.env]
     environment:

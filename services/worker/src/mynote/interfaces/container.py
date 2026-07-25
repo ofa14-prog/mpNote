@@ -9,7 +9,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from mynote.application.ports import JobStore, LLMProvider, NoteRepository, VideoIngestor
+from mynote.application.ports import (
+    JobStore,
+    LLMProvider,
+    NoteRepository,
+    Transcriber,
+    VideoIngestor,
+)
 from mynote.application.use_cases import GenerateNotesFromVideo
 from mynote.config import Settings
 from mynote.infrastructure.ingest import YtDlpIngestor
@@ -21,6 +27,7 @@ from mynote.infrastructure.persistence import (
     RedisNoteRepository,
 )
 from mynote.infrastructure.persistence.redis_store import create_redis_client
+from mynote.infrastructure.transcription import WhisperTranscriber
 
 logger = logging.getLogger(__name__)
 
@@ -66,12 +73,24 @@ def build_container(settings: Settings) -> Container:
         jobs = InMemoryJobStore()
         logger.info("Persistence: in-memory (set REDIS_URL for shared storage)")
 
+    # Speech-to-text is opt-in. When disabled, missing subtitles => needs_stt.
+    transcriber: Transcriber | None = None
+    if settings.enable_stt:
+        transcriber = WhisperTranscriber(
+            model_size=settings.whisper_model,
+            device=settings.whisper_device,
+            compute_type=settings.whisper_compute_type,
+        )
+        logger.info("Speech-to-text: enabled (Whisper '%s')", settings.whisper_model)
+    else:
+        logger.info("Speech-to-text: disabled (set ENABLE_STT=true to enable)")
+
     use_case = GenerateNotesFromVideo(
         ingestor=ingestor,
         llm=llm,
         note_repository=notes,
         job_store=jobs,
-        # Transcriber intentionally omitted in M1 → missing subtitles => needs_stt.
+        transcriber=transcriber,
     )
 
     return Container(

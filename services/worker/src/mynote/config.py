@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     nvidia_api_key: str = Field(default="")
     openai_api_key: str = Field(default="")
 
+    # --- Speech-to-text (optional, Milestone 2) ---
+    # Requires the 'stt' extra (faster-whisper) and ffmpeg on the host.
+    enable_stt: bool = Field(default=False)
+    whisper_model: str = Field(default="base")
+    whisper_device: str = Field(default="cpu")
+    whisper_compute_type: str = Field(default="int8")
+
     # --- Storage ---
     redis_url: str = Field(default="")
 
