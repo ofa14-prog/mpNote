@@ -7,6 +7,7 @@ import { ExportMenu } from "@/components/notes/ExportMenu";
 import { NoteRenderer } from "@/components/notes/NoteRenderer";
 import { NoteVersions } from "@/components/notes/NoteVersions";
 import { TableOfContents } from "@/components/notes/TableOfContents";
+import { TranslateControl } from "@/components/notes/TranslateControl";
 import { Badge } from "@/components/ui/Badge";
 import { WorkerError, worker } from "@/lib/worker";
 import type { Note } from "@/lib/types";
@@ -44,13 +45,14 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
       <header className="space-y-3 border-b border-border pb-6">
         <div className="flex items-start justify-between gap-4">
           <h1 className="text-balance text-3xl font-semibold tracking-tight">{note.title}</h1>
-          <div className="flex flex-shrink-0 items-center gap-2">
+          <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2">
             <Link
               href={`/notes/${note.id}/study`}
               className="inline-flex h-8 items-center rounded-pill border border-border-strong bg-surface px-3.5 text-sm font-medium text-fg transition-colors hover:bg-surface-raised"
             >
               Study
             </Link>
+            <TranslateControl noteId={note.id} />
             <AddToCollection noteId={note.id} />
             <ExportMenu noteId={note.id} />
           </div>

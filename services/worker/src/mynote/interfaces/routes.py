@@ -22,6 +22,7 @@ from mynote.interfaces.schemas import (
     NoteSummary,
     QuizQuestionResponse,
     SearchHitResponse,
+    TranslateRequest,
 )
 
 router = APIRouter()
@@ -176,6 +177,22 @@ async def quiz(
         )
         for q in questions
     ]
+
+
+@router.post("/notes/{note_id}/translate", response_model=NoteResponse, tags=["notes"])
+async def translate_note(
+    note_id: str,
+    payload: TranslateRequest,
+    container: Container = Depends(get_container),
+) -> NoteResponse:
+    note = await container.notes.get(note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail="Note not found.")
+    try:
+        translated = await container.translate.translate(note, payload.language)
+    except NoteGenerationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return NoteResponse.from_domain(translated)
 
 
 # --- Collections ----------------------------------------------------------

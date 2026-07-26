@@ -23,6 +23,7 @@ from mynote.application.ports import (
 )
 from mynote.application.search import SearchService
 from mynote.application.study import StudyAidService
+from mynote.application.translation import TranslateNoteService
 from mynote.application.use_cases import GenerateNotesFromVideo
 from mynote.config import Settings
 from mynote.infrastructure.embeddings import OpenAICompatibleEmbedder
@@ -55,6 +56,7 @@ class Container:
     use_case: GenerateNotesFromVideo
     search: SearchService
     study: StudyAidService
+    translate: TranslateNoteService
     collections: CollectionService
     versions: VersionIndex
     _closers: list[object]
@@ -146,6 +148,7 @@ def build_container(settings: Settings) -> Container:
 
     search = SearchService(notes, embedder)
     study = StudyAidService(llm)
+    translate = TranslateNoteService(llm, notes, versions)
     collections = CollectionService(collection_store, notes)
 
     return Container(
@@ -157,6 +160,7 @@ def build_container(settings: Settings) -> Container:
         use_case=use_case,
         search=search,
         study=study,
+        translate=translate,
         collections=collections,
         versions=versions,
         _closers=closers,

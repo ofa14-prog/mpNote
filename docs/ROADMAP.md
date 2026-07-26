@@ -50,6 +50,7 @@ architecture ready for the next.
 ## Later
 
 - Flashcards & quizzes ✅ (AI study aids from a note). Still: mind maps, knowledge graphs.
+- Multilingual notebooks ✅ (translate a note into another language as a version).
 - Speaker diarization (needs a diarization model + tokens).
 - Collaborative editing, plugin architecture, public REST API and SDKs (the REST
   API is already available and self-documented at `/docs`).

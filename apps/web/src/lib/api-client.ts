@@ -105,3 +105,12 @@ export async function getFlashcards(noteId: string): Promise<FlashCard[]> {
 export async function getQuiz(noteId: string): Promise<QuizQuestion[]> {
   return json<QuizQuestion[]>(await fetch(`/api/notes/${noteId}/quiz`, { cache: "no-store" }));
 }
+
+export async function translateNote(noteId: string, language: string): Promise<Note> {
+  const res = await fetch(`/api/notes/${noteId}/translate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ language }),
+  });
+  return json<Note>(res);
+}

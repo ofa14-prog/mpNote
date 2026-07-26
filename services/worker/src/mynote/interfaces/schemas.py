@@ -77,6 +77,10 @@ class AddNoteRequest(BaseModel):
     note_id: str = Field(..., min_length=1)
 
 
+class TranslateRequest(BaseModel):
+    language: str = Field(..., min_length=2, max_length=40)
+
+
 class CollectionSummary(BaseModel):
     id: str
     name: str

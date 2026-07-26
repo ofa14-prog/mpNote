@@ -15,6 +15,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   strictly faithful to its content. New `StudyAidService` over the LLM port, a
   generic `LLMProvider.generate`, endpoints `GET /notes/{id}/flashcards` and
   `/quiz`, and a `/notes/{id}/study` page with flip cards and an interactive quiz.
+- Multilingual notes: `TranslateNoteService` re-renders a note into another
+  language, preserving structure and staying faithful, saving the result as a new
+  note in the same source lineage (so it appears under Versions). Endpoint
+  `POST /notes/{id}/translate` and a "Translate" language picker on the note page.
 
 - Speech-to-text (Milestone 2): optional Whisper transcription via faster-whisper
   behind the existing `Transcriber` port, enabled with `ENABLE_STT`. Videos
