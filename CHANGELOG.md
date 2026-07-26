@@ -11,6 +11,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Export formats (Milestone 5): added Word (`.docx`, via python-docx), plain text,
   Obsidian Markdown (admonition callouts) and Notion-compatible Markdown, alongside
   the existing Markdown / HTML / PDF / JSON. The note page export menu offers all of them.
+- Study aids: AI-generated flashcards and multiple-choice quizzes from a note,
+  strictly faithful to its content. New `StudyAidService` over the LLM port, a
+  generic `LLMProvider.generate`, endpoints `GET /notes/{id}/flashcards` and
+  `/quiz`, and a `/notes/{id}/study` page with flip cards and an interactive quiz.
 
 - Speech-to-text (Milestone 2): optional Whisper transcription via faster-whisper
   behind the existing `Transcriber` port, enabled with `ENABLE_STT`. Videos

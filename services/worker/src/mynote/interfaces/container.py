@@ -22,6 +22,7 @@ from mynote.application.ports import (
     VideoIngestor,
 )
 from mynote.application.search import SearchService
+from mynote.application.study import StudyAidService
 from mynote.application.use_cases import GenerateNotesFromVideo
 from mynote.config import Settings
 from mynote.infrastructure.embeddings import OpenAICompatibleEmbedder
@@ -53,6 +54,7 @@ class Container:
     jobs: JobStore
     use_case: GenerateNotesFromVideo
     search: SearchService
+    study: StudyAidService
     collections: CollectionService
     versions: VersionIndex
     _closers: list[object]
@@ -143,6 +145,7 @@ def build_container(settings: Settings) -> Container:
         logger.info("Semantic search: disabled (keyword only)")
 
     search = SearchService(notes, embedder)
+    study = StudyAidService(llm)
     collections = CollectionService(collection_store, notes)
 
     return Container(
@@ -153,6 +156,7 @@ def build_container(settings: Settings) -> Container:
         jobs=jobs,
         use_case=use_case,
         search=search,
+        study=study,
         collections=collections,
         versions=versions,
         _closers=closers,

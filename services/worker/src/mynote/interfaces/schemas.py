@@ -117,6 +117,18 @@ class SearchHitResponse(BaseModel):
     snippet: str
 
 
+class FlashCardResponse(BaseModel):
+    front: str
+    back: str
+
+
+class QuizQuestionResponse(BaseModel):
+    question: str
+    options: list[str]
+    answer_index: int
+    explanation: str | None = None
+
+
 class HealthResponse(BaseModel):
     status: str
     llm_provider: str

@@ -1,6 +1,15 @@
 "use client";
 
-import type { Collection, CollectionSummary, Job, Note, NoteSummary, SearchHit } from "@/lib/types";
+import type {
+  Collection,
+  CollectionSummary,
+  FlashCard,
+  Job,
+  Note,
+  NoteSummary,
+  QuizQuestion,
+  SearchHit,
+} from "@/lib/types";
 
 /** Browser-side client that talks to the Next.js BFF (`/api/*`). */
 
@@ -87,4 +96,12 @@ export async function getVersions(noteId: string): Promise<NoteSummary[]> {
   return json<NoteSummary[]>(
     await fetch(`/api/notes/${noteId}/versions`, { cache: "no-store" }),
   );
+}
+
+export async function getFlashcards(noteId: string): Promise<FlashCard[]> {
+  return json<FlashCard[]>(await fetch(`/api/notes/${noteId}/flashcards`, { cache: "no-store" }));
+}
+
+export async function getQuiz(noteId: string): Promise<QuizQuestion[]> {
+  return json<QuizQuestion[]>(await fetch(`/api/notes/${noteId}/quiz`, { cache: "no-store" }));
 }

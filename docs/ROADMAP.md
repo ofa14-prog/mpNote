@@ -49,6 +49,8 @@ architecture ready for the next.
 
 ## Later
 
-- Speaker diarization, flashcards, quizzes, mind maps, knowledge graphs.
-- Collaborative editing, plugin architecture, public REST API and SDKs.
+- Flashcards & quizzes ✅ (AI study aids from a note). Still: mind maps, knowledge graphs.
+- Speaker diarization (needs a diarization model + tokens).
+- Collaborative editing, plugin architecture, public REST API and SDKs (the REST
+  API is already available and self-documented at `/docs`).
 - Live transcription and podcast processing.

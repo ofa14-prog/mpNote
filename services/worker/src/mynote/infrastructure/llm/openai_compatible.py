@@ -76,6 +76,23 @@ class OpenAICompatibleLLM:
         content = await self._chat(payload)
         return self._parse_document(content)
 
+    async def generate(self, *, system: str, user: str) -> dict:
+        if not self.available:
+            raise NoteGenerationError(
+                "No LLM API key configured. Set LLM_PROVIDER and the matching "
+                "API key (e.g. OPENROUTER_API_KEY) to use this feature."
+            )
+        payload = {
+            "model": self._model,
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": self._clamp(user)},
+            ],
+        }
+        return self._parse_document(await self._chat(payload))
+
     # -- internals -------------------------------------------------------
 
     @staticmethod

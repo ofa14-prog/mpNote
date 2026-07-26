@@ -49,6 +49,10 @@ class LLMProvider(Protocol):
         """Return a JSON-serializable note document: ``{"title", "blocks": [...]}``."""
         ...
 
+    async def generate(self, *, system: str, user: str) -> dict:
+        """Run a JSON-returning completion for a custom prompt (e.g. study aids)."""
+        ...
+
 
 @runtime_checkable
 class Embedder(Protocol):

@@ -6,6 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 
 from mynote.application.collections import CollectionNotFoundError, NoteNotFoundError
 from mynote.application.versions import lineage_key
+from mynote.domain import NoteGenerationError
 from mynote.infrastructure.export import EXPORT_EXTENSIONS, EXPORT_MEDIA_TYPES, export_note
 from mynote.interfaces.container import Container
 from mynote.interfaces.schemas import (
@@ -14,10 +15,12 @@ from mynote.interfaces.schemas import (
     CollectionSummary,
     CreateCollectionRequest,
     CreateJobRequest,
+    FlashCardResponse,
     HealthResponse,
     JobResponse,
     NoteResponse,
     NoteSummary,
+    QuizQuestionResponse,
     SearchHitResponse,
 )
 
@@ -134,6 +137,45 @@ async def note_versions(
         if versioned is not None:
             summaries.append(NoteSummary.from_domain(versioned))
     return summaries
+
+
+# --- Study aids -----------------------------------------------------------
+
+
+@router.get("/notes/{note_id}/flashcards", response_model=list[FlashCardResponse], tags=["study"])
+async def flashcards(
+    note_id: str, container: Container = Depends(get_container)
+) -> list[FlashCardResponse]:
+    note = await container.notes.get(note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail="Note not found.")
+    try:
+        cards = await container.study.flashcards(note)
+    except NoteGenerationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return [FlashCardResponse(front=c.front, back=c.back) for c in cards]
+
+
+@router.get("/notes/{note_id}/quiz", response_model=list[QuizQuestionResponse], tags=["study"])
+async def quiz(
+    note_id: str, container: Container = Depends(get_container)
+) -> list[QuizQuestionResponse]:
+    note = await container.notes.get(note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail="Note not found.")
+    try:
+        questions = await container.study.quiz(note)
+    except NoteGenerationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return [
+        QuizQuestionResponse(
+            question=q.question,
+            options=list(q.options),
+            answer_index=q.answer_index,
+            explanation=q.explanation,
+        )
+        for q in questions
+    ]
 
 
 # --- Collections ----------------------------------------------------------

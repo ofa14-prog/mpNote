@@ -66,6 +66,18 @@ export interface SearchHit {
   snippet: string;
 }
 
+export interface FlashCard {
+  front: string;
+  back: string;
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+  answer_index: number;
+  explanation: string | null;
+}
+
 export interface CollectionSummary {
   id: string;
   name: string;
