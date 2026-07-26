@@ -106,6 +106,10 @@ export async function getQuiz(noteId: string): Promise<QuizQuestion[]> {
   return json<QuizQuestion[]>(await fetch(`/api/notes/${noteId}/quiz`, { cache: "no-store" }));
 }
 
+export async function getRelated(noteId: string): Promise<SearchHit[]> {
+  return json<SearchHit[]>(await fetch(`/api/notes/${noteId}/related`, { cache: "no-store" }));
+}
+
 export async function translateNote(noteId: string, language: string): Promise<Note> {
   const res = await fetch(`/api/notes/${noteId}/translate`, {
     method: "POST",

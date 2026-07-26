@@ -82,7 +82,7 @@ export function Composer() {
         <Input
           type="url"
           inputMode="url"
-          placeholder="Paste a YouTube video URL…"
+          placeholder="Paste a video URL (YouTube, Vimeo, and more)…"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           disabled={busy}

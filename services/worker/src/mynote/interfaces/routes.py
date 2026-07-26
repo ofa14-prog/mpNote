@@ -179,6 +179,25 @@ async def quiz(
     ]
 
 
+@router.get("/notes/{note_id}/related", response_model=list[SearchHitResponse], tags=["notes"])
+async def related_notes(
+    note_id: str,
+    limit: int = Query(default=5, ge=1, le=20),
+    container: Container = Depends(get_container),
+) -> list[SearchHitResponse]:
+    hits = await container.search.related(note_id, limit=limit)
+    return [
+        SearchHitResponse(
+            note_id=h.note_id,
+            title=h.title,
+            provider=h.provider,
+            score=h.score,
+            snippet=h.snippet,
+        )
+        for h in hits
+    ]
+
+
 @router.post("/notes/{note_id}/translate", response_model=NoteResponse, tags=["notes"])
 async def translate_note(
     note_id: str,

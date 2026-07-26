@@ -6,6 +6,7 @@ import { AddToCollection } from "@/components/notes/AddToCollection";
 import { ExportMenu } from "@/components/notes/ExportMenu";
 import { NoteRenderer } from "@/components/notes/NoteRenderer";
 import { NoteVersions } from "@/components/notes/NoteVersions";
+import { RelatedNotes } from "@/components/notes/RelatedNotes";
 import { TableOfContents } from "@/components/notes/TableOfContents";
 import { TranslateControl } from "@/components/notes/TranslateControl";
 import { Badge } from "@/components/ui/Badge";
@@ -79,6 +80,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
           <div className="space-y-8 lg:sticky lg:top-20">
             <TableOfContents blocks={note.blocks} />
             <NoteVersions noteId={note.id} />
+            <RelatedNotes noteId={note.id} />
           </div>
         </aside>
       </div>

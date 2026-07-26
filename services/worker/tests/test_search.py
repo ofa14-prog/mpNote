@@ -86,6 +86,16 @@ async def test_empty_query_returns_nothing():
     assert await service.search("   ") == []
 
 
+@pytest.mark.asyncio
+async def test_related_excludes_self_and_finds_overlap():
+    energy_note = _note("n3", "Cellular energy", "Chloroplasts and energy conversion in cells.")
+    service = SearchService(FakeRepo([PHOTO, MITO, energy_note]))
+    related = await service.related("n1", limit=5)
+    ids = [h.note_id for h in related]
+    assert "n1" not in ids  # never itself
+    assert "n3" in ids  # shares 'energy' / 'chloroplasts'
+
+
 class FakeEmbedder:
     """Deterministic 2-D embeddings: axis 0 = 'energy', axis 1 = 'atp'."""
 

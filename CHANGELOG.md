@@ -19,6 +19,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   language, preserving structure and staying faithful, saving the result as a new
   note in the same source lineage (so it appears under Versions). Endpoint
   `POST /notes/{id}/translate` and a "Translate" language picker on the note page.
+- Internal linking: "Related notes" on each note page via `GET /notes/{id}/related`
+  (reuses the search ranking, excluding the note itself). Provider-neutral URL copy.
 
 - Speech-to-text (Milestone 2): optional Whisper transcription via faster-whisper
   behind the existing `Transcriber` port, enabled with `ENABLE_STT`. Videos

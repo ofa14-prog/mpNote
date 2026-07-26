@@ -164,6 +164,19 @@ class SearchService:
             )
         return hits
 
+    async def related(self, note_id: str, *, limit: int = 5) -> list[SearchHit]:
+        """Find other notes similar to this one (internal linking).
+
+        Uses the note's own text as the query and excludes itself, reusing the
+        same keyword/semantic ranking as free-text search.
+        """
+        target = await self._notes.get(note_id)
+        if target is None:
+            return []
+        query = " ".join(note_text(target).split()[:120])
+        hits = await self.search(query, limit=limit + 1)
+        return [h for h in hits if h.note_id != note_id][:limit]
+
     async def _hybrid(
         self,
         query: str,

@@ -36,8 +36,9 @@ architecture ready for the next.
   with a debounced, shareable search bar.
 - Collections (projects) to group notes, and version history that tracks every
   note generated from the same source video.
-- Still to come: internal linking between notes, and a persistent vector index
-  (search currently embeds candidates per query) for large libraries.
+- Internal linking ✅ — "Related notes" on each note page (reuses search ranking).
+- Still to come: a persistent vector index (search currently embeds candidates
+  per query) for large libraries.
 
 ## Milestone 5 — More providers & exports ◑
 
