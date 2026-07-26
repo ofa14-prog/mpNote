@@ -3,13 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { exportUrl } from "@/lib/api-client";
+import { exportUrl, type ExportFormat } from "@/lib/api-client";
 
-const FORMATS: { key: "md" | "html" | "json" | "pdf"; label: string }[] = [
-  { key: "md", label: "Markdown" },
-  { key: "html", label: "HTML" },
-  { key: "pdf", label: "PDF" },
-  { key: "json", label: "JSON" },
+const FORMATS: { key: ExportFormat; label: string; ext: string }[] = [
+  { key: "md", label: "Markdown", ext: "md" },
+  { key: "docx", label: "Word", ext: "docx" },
+  { key: "pdf", label: "PDF", ext: "pdf" },
+  { key: "html", label: "HTML", ext: "html" },
+  { key: "obsidian", label: "Obsidian", ext: "md" },
+  { key: "notion", label: "Notion", ext: "md" },
+  { key: "txt", label: "Plain text", ext: "txt" },
+  { key: "json", label: "JSON", ext: "json" },
 ];
 
 export function ExportMenu({ noteId }: { noteId: string }) {
@@ -58,7 +62,7 @@ export function ExportMenu({ noteId }: { noteId: string }) {
               onClick={() => setOpen(false)}
             >
               {f.label}
-              <span className="text-xs text-faint">.{f.key}</span>
+              <span className="text-xs text-faint">.{f.ext}</span>
             </a>
           ))}
         </div>

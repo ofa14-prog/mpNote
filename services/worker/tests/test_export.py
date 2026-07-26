@@ -11,7 +11,8 @@ from mynote.domain import (
     TableBlock,
     VideoMetadata,
 )
-from mynote.infrastructure.export import to_html, to_json, to_markdown
+from mynote.infrastructure.export import export_note, to_html, to_json, to_markdown
+from mynote.infrastructure.export.serializers import to_notion, to_obsidian, to_txt
 from mynote.infrastructure.persistence.serialization import note_from_dict, note_to_dict
 
 META = VideoMetadata(
@@ -54,6 +55,31 @@ def test_html_escapes_and_wraps():
     assert "<h3>Section</h3>" in html  # content heading level 2 -> h3 (title is h1)
     assert "callout-warning" in html
     assert "print(&#x27;hi&#x27;)" in html or "print('hi')" in html
+
+
+def test_txt_is_plain_and_structured():
+    txt = to_txt(NOTE)
+    assert txt.startswith("My Notes")
+    assert "- " not in txt.splitlines()[0]
+    assert "1. one" in txt
+    assert "[WARNING] Careful!" in txt
+
+
+def test_obsidian_uses_admonition_callouts():
+    md = to_obsidian(NOTE)
+    assert "# My Notes" in md
+    assert "> [!warning] Warning" in md
+
+
+def test_notion_renders_callout_as_emoji_quote():
+    md = to_notion(NOTE)
+    assert "⚠️ **Warning**" in md
+
+
+def test_docx_export_returns_openxml_bytes():
+    data = export_note(NOTE, "docx")
+    assert data[:2] == b"PK"  # docx is a zip container
+    assert len(data) > 1000
 
 
 def test_json_roundtrips_through_domain():

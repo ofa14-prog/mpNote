@@ -1,4 +1,5 @@
 from mynote.infrastructure.export.serializers import (
+    EXPORT_EXTENSIONS,
     EXPORT_MEDIA_TYPES,
     export_note,
     to_html,
@@ -7,6 +8,7 @@ from mynote.infrastructure.export.serializers import (
 )
 
 __all__ = [
+    "EXPORT_EXTENSIONS",
     "EXPORT_MEDIA_TYPES",
     "export_note",
     "to_html",

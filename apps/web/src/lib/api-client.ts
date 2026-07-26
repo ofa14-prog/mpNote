@@ -29,7 +29,17 @@ export async function getNote(id: string): Promise<Note> {
   return json<Note>(await fetch(`/api/notes/${id}`, { cache: "no-store" }));
 }
 
-export function exportUrl(noteId: string, format: "md" | "html" | "json" | "pdf"): string {
+export type ExportFormat =
+  | "md"
+  | "html"
+  | "pdf"
+  | "docx"
+  | "txt"
+  | "obsidian"
+  | "notion"
+  | "json";
+
+export function exportUrl(noteId: string, format: ExportFormat): string {
   return `/api/notes/${noteId}/export?format=${format}`;
 }
 

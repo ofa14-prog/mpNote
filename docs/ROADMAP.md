@@ -39,10 +39,13 @@ architecture ready for the next.
 - Still to come: internal linking between notes, and a persistent vector index
   (search currently embeds candidates per query) for large libraries.
 
-## Milestone 5 — More providers & exports
+## Milestone 5 — More providers & exports ◑
 
-- Vimeo, Loom, Dailymotion, direct MP4 / M3U8, local upload.
-- DOCX, Obsidian, Notion-compatible Markdown, plain text.
+- Exports ✅ — Word (.docx), plain text, Obsidian and Notion-compatible Markdown
+  added alongside Markdown / HTML / PDF / JSON.
+- Providers: yt-dlp already handles many sources (Vimeo, Dailymotion, direct
+  MP4/M3U8, …) via the generic ingestor. Still to add: first-class local upload
+  and per-provider polish.
 
 ## Later
 

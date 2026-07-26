@@ -8,6 +8,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Export formats (Milestone 5): added Word (`.docx`, via python-docx), plain text,
+  Obsidian Markdown (admonition callouts) and Notion-compatible Markdown, alongside
+  the existing Markdown / HTML / PDF / JSON. The note page export menu offers all of them.
+
 - Speech-to-text (Milestone 2): optional Whisper transcription via faster-whisper
   behind the existing `Transcriber` port, enabled with `ENABLE_STT`. Videos
   without subtitles are now transcribed from audio instead of stopping at

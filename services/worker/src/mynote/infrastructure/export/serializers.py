@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+from collections.abc import Callable
 
 from mynote.domain import (
     CalloutBlock,
@@ -17,14 +18,34 @@ from mynote.domain import (
 )
 from mynote.infrastructure.persistence.serialization import note_to_dict
 
+_DOCX_MEDIA = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 EXPORT_MEDIA_TYPES = {
     "md": "text/markdown; charset=utf-8",
     "html": "text/html; charset=utf-8",
     "json": "application/json",
     "pdf": "application/pdf",
+    "txt": "text/plain; charset=utf-8",
+    "obsidian": "text/markdown; charset=utf-8",
+    "notion": "text/markdown; charset=utf-8",
+    "docx": _DOCX_MEDIA,
+}
+
+# File extension per export format (some formats share the .md extension).
+EXPORT_EXTENSIONS = {
+    "md": "md",
+    "html": "html",
+    "json": "json",
+    "pdf": "pdf",
+    "txt": "txt",
+    "obsidian": "md",
+    "notion": "md",
+    "docx": "docx",
 }
 
 _CALLOUT_LABEL = {"note": "Note", "warning": "Warning", "definition": "Definition"}
+# Obsidian admonition types keyed by our callout variants.
+_OBSIDIAN_CALLOUT = {"note": "note", "warning": "warning", "definition": "info"}
 
 
 # --- Markdown -------------------------------------------------------------
@@ -130,18 +151,141 @@ def to_pdf(note: Note) -> bytes:
     return HTML(string=to_html(note)).write_pdf()
 
 
+# --- Plain text -----------------------------------------------------------
+
+
+def to_txt(note: Note) -> str:
+    lines: list[str] = [note.title, "=" * len(note.title), ""]
+    for block in note.blocks:
+        if isinstance(block, HeadingBlock):
+            lines += [block.text, "-" * len(block.text)]
+        elif isinstance(block, ParagraphBlock):
+            lines.append(block.text)
+        elif isinstance(block, ListBlock):
+            for i, item in enumerate(block.items):
+                lines.append(f"{i + 1}. {item}" if block.ordered else f"  - {item}")
+        elif isinstance(block, TableBlock):
+            lines.append("\t".join(block.headers))
+            lines += ["\t".join(row) for row in block.rows]
+        elif isinstance(block, CodeBlock):
+            lines += ["    " + line for line in block.code.splitlines()]
+        elif isinstance(block, CalloutBlock):
+            label = block.title or _CALLOUT_LABEL[block.variant.value]
+            lines.append(f"[{label.upper()}] {block.text}")
+        elif isinstance(block, ImageBlock):
+            lines.append(f"[image: {block.caption or block.url[:40]}]")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+# --- Obsidian / Notion Markdown ------------------------------------------
+
+
+def _markdown_with_callout(note: Note, callout: Callable[[CalloutBlock], list[str]]) -> str:
+    lines: list[str] = [f"# {note.title}", ""]
+    for block in note.blocks:
+        rendered = callout(block) if isinstance(block, CalloutBlock) else _block_to_markdown(block)
+        lines.extend(rendered)
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def to_obsidian(note: Note) -> str:
+    def callout(block: CalloutBlock) -> list[str]:
+        kind = _OBSIDIAN_CALLOUT[block.variant.value]
+        title = block.title or _CALLOUT_LABEL[block.variant.value]
+        return [f"> [!{kind}] {title}", f"> {block.text}"]
+
+    return _markdown_with_callout(note, callout)
+
+
+def to_notion(note: Note) -> str:
+    # Notion imports standard Markdown; render callouts as emoji blockquotes.
+    emoji = {"note": "📝", "warning": "⚠️", "definition": "📘"}
+
+    def callout(block: CalloutBlock) -> list[str]:
+        title = block.title or _CALLOUT_LABEL[block.variant.value]
+        return [f"> {emoji[block.variant.value]} **{title}**", ">", f"> {block.text}"]
+
+    return _markdown_with_callout(note, callout)
+
+
+# --- DOCX -----------------------------------------------------------------
+
+
+def to_docx(note: Note) -> bytes:
+    import base64
+    from io import BytesIO
+
+    from docx import Document
+    from docx.shared import Pt
+
+    document = Document()
+    document.add_heading(note.title, level=0)
+
+    for block in note.blocks:
+        if isinstance(block, HeadingBlock):
+            document.add_heading(block.text, level=min(block.level, 4))
+        elif isinstance(block, ParagraphBlock):
+            document.add_paragraph(block.text)
+        elif isinstance(block, ListBlock):
+            style = "List Number" if block.ordered else "List Bullet"
+            for item in block.items:
+                document.add_paragraph(item, style=style)
+        elif isinstance(block, TableBlock):
+            table = document.add_table(rows=1, cols=len(block.headers))
+            table.style = "Light Grid Accent 1"
+            for cell, header in zip(table.rows[0].cells, block.headers, strict=False):
+                cell.text = header
+            for row in block.rows:
+                cells = table.add_row().cells
+                for cell, value in zip(cells, row, strict=False):
+                    cell.text = value
+        elif isinstance(block, CodeBlock):
+            para = document.add_paragraph()
+            run = para.add_run(block.code)
+            run.font.name = "Courier New"
+            run.font.size = Pt(9)
+        elif isinstance(block, CalloutBlock):
+            label = block.title or _CALLOUT_LABEL[block.variant.value]
+            para = document.add_paragraph()
+            para.add_run(f"{label}: ").bold = True
+            para.add_run(block.text)
+        elif isinstance(block, ImageBlock):
+            if block.url.startswith("data:image"):
+                try:
+                    payload = block.url.split(",", 1)[1]
+                    document.add_picture(BytesIO(base64.b64decode(payload)))
+                except Exception:  # noqa: BLE001 — skip an undecodable image
+                    pass
+            if block.caption:
+                caption = document.add_paragraph()
+                caption.add_run(block.caption).italic = True
+
+    buffer = BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
 # --- Dispatch -------------------------------------------------------------
+
+_TEXT_EXPORTERS: dict[str, Callable[[Note], str]] = {
+    "md": to_markdown,
+    "html": to_html,
+    "json": to_json,
+    "txt": to_txt,
+    "obsidian": to_obsidian,
+    "notion": to_notion,
+}
 
 
 def export_note(note: Note, fmt: str) -> bytes:
-    if fmt == "md":
-        return to_markdown(note).encode("utf-8")
-    if fmt == "html":
-        return to_html(note).encode("utf-8")
-    if fmt == "json":
-        return to_json(note).encode("utf-8")
+    if fmt in _TEXT_EXPORTERS:
+        return _TEXT_EXPORTERS[fmt](note).encode("utf-8")
     if fmt == "pdf":
         return to_pdf(note)
+    if fmt == "docx":
+        return to_docx(note)
     raise ValueError(f"Unsupported export format: {fmt}")
 
 

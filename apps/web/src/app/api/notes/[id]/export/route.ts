@@ -4,7 +4,7 @@ import { worker } from "@/lib/worker";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED = new Set(["md", "html", "json", "pdf"]);
+const ALLOWED = new Set(["md", "html", "json", "pdf", "txt", "obsidian", "notion", "docx"]);
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 
 from mynote.application.collections import CollectionNotFoundError, NoteNotFoundError
 from mynote.application.versions import lineage_key
-from mynote.infrastructure.export import EXPORT_MEDIA_TYPES, export_note
+from mynote.infrastructure.export import EXPORT_EXTENSIONS, EXPORT_MEDIA_TYPES, export_note
 from mynote.interfaces.container import Container
 from mynote.interfaces.schemas import (
     AddNoteRequest,
@@ -100,7 +100,7 @@ async def get_note(note_id: str, container: Container = Depends(get_container)) 
 @router.get("/notes/{note_id}/export", tags=["notes"])
 async def export(
     note_id: str,
-    format: str = Query(default="md", pattern="^(md|html|json|pdf)$"),
+    format: str = Query(default="md", pattern="^(md|html|json|pdf|txt|obsidian|notion|docx)$"),
     container: Container = Depends(get_container),
 ) -> Response:
     note = await container.notes.get(note_id)
@@ -112,7 +112,7 @@ async def export(
         raise HTTPException(status_code=501, detail=str(exc)) from exc
 
     safe_title = "".join(c if c.isalnum() or c in "-_" else "-" for c in note.title)[:60]
-    filename = f"{safe_title or 'note'}.{format}"
+    filename = f"{safe_title or 'note'}.{EXPORT_EXTENSIONS[format]}"
     return Response(
         content=data,
         media_type=EXPORT_MEDIA_TYPES[format],
