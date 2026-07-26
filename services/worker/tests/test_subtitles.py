@@ -1,4 +1,5 @@
 from mynote.application.subtitles import parse_subtitles, transcript_from_subtitles
+from mynote.infrastructure.ingest.ytdlp_ingestor import YtDlpIngestor
 
 VTT = """WEBVTT
 
@@ -48,3 +49,32 @@ def test_transcript_prefers_english_and_reports_source():
 
 def test_transcript_none_when_empty():
     assert transcript_from_subtitles({}, None) is None
+
+
+def _track(ext: str):
+    return [{"ext": ext, "url": f"https://x/{ext}"}]
+
+
+def test_subtitle_ranking_prefers_original_language_then_english():
+    ing = YtDlpIngestor()
+    # A Turkish video whose auto-captions list many translated tracks first.
+    automatic = {
+        "ar": _track("vtt"),
+        "en": _track("vtt"),
+        "tr": _track("vtt"),
+        "zh": _track("vtt"),
+    }
+    ranked = ing._rank_candidates(manual={}, automatic=automatic, video_lang="tr")
+    langs = [lang for lang, _ in ranked]
+    assert langs[0] == "tr"  # original language wins
+    assert langs[1] == "en"  # English is the next fallback
+
+
+def test_subtitle_ranking_prefers_manual_over_automatic():
+    ing = YtDlpIngestor()
+    ranked = ing._rank_candidates(
+        manual={"en": _track("vtt")}, automatic={"en": _track("vtt")}, video_lang="en"
+    )
+    # Manual English should come before the automatic English track.
+    assert ranked[0][1]["url"].endswith("/vtt")
+    assert len(ranked) == 2

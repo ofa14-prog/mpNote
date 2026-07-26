@@ -122,8 +122,9 @@ class GenerateNotesFromVideo:
                 return transcript
 
         raise TranscriptUnavailableError(
-            "No subtitles were available for this video and speech-to-text is not "
-            "enabled yet. STT is planned for a future release."
+            "No subtitles were found for this video. Enable speech-to-text to "
+            "transcribe the audio automatically: set ENABLE_STT=true and build the "
+            "worker with the STT extra (docker compose: INSTALL_STT=true)."
         )
 
     async def _enrich_with_visuals(self, note: Note, video: Video, transcript: Transcript) -> Note:

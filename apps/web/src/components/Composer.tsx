@@ -106,9 +106,9 @@ export function Composer() {
             label="Processing progress"
           />
           {job.status === "needs_stt" && (
-            <Callout variant="note" title="Speech-to-text coming soon">
+            <Callout variant="note" title="No subtitles found">
               {job.error ??
-                "This video has no subtitles. Automatic transcription is planned for a future release."}
+                "This video has no subtitles. Enable speech-to-text (ENABLE_STT) to transcribe the audio automatically."}
             </Callout>
           )}
           {job.status === "failed" && (

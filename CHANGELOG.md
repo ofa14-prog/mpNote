@@ -6,6 +6,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Subtitles are now retrieved reliably: the HTTP client follows redirects (subtitle
+  track URLs frequently 302, which previously returned an empty body and forced a
+  spurious "needs STT" result). The ingestor also now selects the video's original
+  language (then English) instead of an arbitrary track, so notes come out in the
+  correct language. Clearer message when a video genuinely has no captions.
+
 ### Added
 
 - Export formats (Milestone 5): added Word (`.docx`, via python-docx), plain text,

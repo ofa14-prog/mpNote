@@ -16,16 +16,28 @@ from mynote.domain import Chapter, Video, VideoIngestError, VideoMetadata
 
 logger = logging.getLogger(__name__)
 
-# Subtitle formats we can parse, in order of preference.
-_SUB_FORMATS = ("vtt", "srt", "ttml", "srv3", "srv1")
+# Subtitle formats our parser understands, in order of preference. We only
+# accept these so we never pick a track we can't turn into text.
+_SUB_FORMATS = ("vtt", "srt")
 _MAX_SUB_LANGS = 6
+# Some providers (notably YouTube) serve subtitle URLs behind a redirect and
+# behave better with a browser-like User-Agent.
+_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+)
 
 
 class YtDlpIngestor:
     """Adapter over yt-dlp implementing the ``VideoIngestor`` port."""
 
     def __init__(self, http_client: httpx.AsyncClient | None = None) -> None:
-        self._http = http_client or httpx.AsyncClient(timeout=30.0)
+        # follow_redirects is essential: subtitle track URLs frequently 302, and
+        # without it httpx returns an empty body, leaving the video with no
+        # transcript and forcing a needless "needs STT" result.
+        self._http = http_client or httpx.AsyncClient(
+            timeout=30.0, follow_redirects=True, headers={"User-Agent": _UA}
+        )
 
     def supports(self, url: str) -> bool:
         return url.startswith("http://") or url.startswith("https://")
@@ -93,28 +105,52 @@ class YtDlpIngestor:
         )
 
     async def _collect_subtitles(self, info: dict[str, Any]) -> dict[str, str]:
+        """Download the single best subtitle track for the video's language.
+
+        Crucially, this prefers the video's ORIGINAL language (then English, then
+        anything), rather than whichever languages happen to come first — auto
+        captions often list dozens of translated tracks, and picking arbitrarily
+        would produce notes in the wrong language.
+        """
         manual = info.get("subtitles") or {}
         automatic = info.get("automatic_captions") or {}
+        video_lang = info.get("language")
 
-        # Prefer manual captions; fill remaining languages from auto captions.
-        chosen: dict[str, dict[str, Any]] = {}
-        for lang, tracks in manual.items():
-            fmt = self._best_track(tracks)
-            if fmt:
-                chosen[lang] = fmt
-        for lang, tracks in automatic.items():
-            if lang in chosen or len(chosen) >= _MAX_SUB_LANGS:
-                continue
-            fmt = self._best_track(tracks)
-            if fmt:
-                chosen[lang] = fmt
-
-        results: dict[str, str] = {}
-        for lang, track in list(chosen.items())[:_MAX_SUB_LANGS]:
+        candidates = self._rank_candidates(manual, automatic, video_lang)
+        # Try candidates in priority order; keep the first that yields real text.
+        for lang, track in candidates[:_MAX_SUB_LANGS]:
             text = await self._download_track(track)
-            if text:
-                results[lang] = text
-        return results
+            if text and text.strip():
+                logger.info("Using '%s' subtitle track", lang)
+                return {lang: text}
+        return {}
+
+    def _rank_candidates(
+        self,
+        manual: dict[str, Any],
+        automatic: dict[str, Any],
+        video_lang: str | None,
+    ) -> list[tuple[str, dict[str, Any]]]:
+        base_lang = (video_lang or "").split("-")[0].lower()
+
+        def priority(lang: str, is_manual: bool) -> tuple[int, int, str]:
+            base = lang.split("-")[0].lower()
+            if base_lang and base == base_lang:
+                lang_rank = 0
+            elif base == "en":
+                lang_rank = 1
+            else:
+                lang_rank = 2
+            return (0 if is_manual else 1, lang_rank, lang)
+
+        entries: list[tuple[tuple[int, int, str], str, dict[str, Any]]] = []
+        for source, is_manual in ((manual, True), (automatic, False)):
+            for lang, tracks in source.items():
+                track = self._best_track(tracks)
+                if track:
+                    entries.append((priority(lang, is_manual), lang, track))
+        entries.sort(key=lambda e: e[0])
+        return [(lang, track) for _, lang, track in entries]
 
     @staticmethod
     def _best_track(tracks: Any) -> dict[str, Any] | None:
